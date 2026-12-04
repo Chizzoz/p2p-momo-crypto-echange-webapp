@@ -53,6 +53,18 @@ List USDT and List MoMo open from header / Welcome as **modals** (same pattern).
 2. **Sell MoMo** — List MoMo modal → PawaPay collect at seller rate → open offer on `/momo-offers`. Filler `depositAndReserve` → operator `releaseToBuyer` → MoMo seller’s fiat proceeds credited / USDT to the MoMo seller’s wallet address.
 3. **Pay with USDT** — Client `EmpiyaPayments.pay` → PawaPay payout to recipient MoMo (country → currency/network) → operator `settle` on success; **`refund` on payout REJECTED/FAILED**. Amounts rounded to provider precision before PawaPay.
 
+## Agent interface (in progress)
+
+`packages/empiya-agent` is the Agentic Markets work: an MCP server and a reference-rate service for agents. It does not hold keys and it does not move money. The plan, the phase-1 tools, and how to run them are in [packages/empiya-agent/README.md](packages/empiya-agent/README.md).
+
+Read-only market data for that server:
+
+| Route | Purpose |
+| --- | --- |
+| `GET /api/agent/v1/offers` | Open Sell USDT and Sell MoMo offers |
+| `GET /api/agent/v1/markets` | Countries, currencies, and mobile-money networks |
+| `GET /api/agent/v1/contracts` | Chain id and contract addresses for this deployment |
+
 Webhooks: `POST /webhooks/pawapay/deposits` and `/webhooks/pawapay/payouts` (plus scheduled status poller). Prefer `QUEUE_CONNECTION=database` (or redis) in production — `sync` can nest status jobs awkwardly.
 
 ## Local setup (DDEV)
