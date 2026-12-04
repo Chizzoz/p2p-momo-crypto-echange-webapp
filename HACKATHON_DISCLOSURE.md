@@ -1,128 +1,167 @@
-# Hackathon disclosure — webapp
+# Hackathon disclosure — e-Mpiya webapp
+
+**Event:** [ETHGlobal Agentic Markets](https://ethglobal.com/events/agenticmarkets) (3–10 December 2026, async)  
+**Track:** Continuity. This repository already exists and is public. The submission will be new work on top of it (Extend Open Source or Ship a Feature — named at submission).  
+**Status of this file:** **Baseline.** It records the product as it stood before any Agentic Markets changes. Section 7 is intentionally empty and will be filled in before submission with the work done during the event.
 
 **Repository:** [Chizzoz/p2p-momo-crypto-echange-webapp](https://github.com/Chizzoz/p2p-momo-crypto-echange-webapp)  
 **Companion contracts:** [Chizzoz/p2p-momo-crypto-exchange](https://github.com/Chizzoz/p2p-momo-crypto-exchange)  
-**Demo:** https://p2p.oneziko.com/  
+**Baseline commit:** [`645ba5ad8b3c41a3a8256fc7f8000187d347ed13`](https://github.com/Chizzoz/p2p-momo-crypto-echange-webapp/commit/645ba5ad8b3c41a3a8256fc7f8000187d347ed13) (`main`, 16 November 2026 — merge of pull request #12)  
+**Baseline prepared:** 4 December 2026  
+**Live demo of this baseline:** https://p2p.oneziko.com/  
 **Product:** e-Mpiya — P2P USDT ↔ mobile money (MoMo) exchange
 
-This document discloses **pre-existing work**, what we **built on**, what **changed**, and what is **new**, plus how functional the webapp was **before vs now**.
+Judges should treat **everything through `645ba5a` as pre-existing**. Only commits after this baseline that are listed in section 7 are Agentic Markets work.
 
 ---
 
-## 1. What was existing (before this build period)
+## 1. How to check the boundary
 
-The webapp was an **existing Laravel + Jetstream + Inertia/React** project, separated earlier from the contracts monorepo. Prior work already included:
+Product history on `main` runs from the first commit (`6983b1d`, 29 November 2022) through `645ba5a` (16 November 2026). There are no product commits between the hackathon open (3 December 2026) and this baseline.
 
-| Area | What already existed |
-| --- | --- |
-| App shell | Laravel Jetstream, Inertia, React (TypeScript), Tailwind, MySQL |
-| Auth | MetaMask SIWE-style login (`Web3AuthController`), session/user model with `eth_address` |
-| Listings (early) | Create/deposit-oriented UI toward EmpiyaP2P; dashboard reading on-chain txs and reconciling into Laravel |
-| Data model | `transactions`, tokens pivot, users, countries / payment methods foundations |
-| Ops beginnings | Moves toward Sepolia, MoMo profile fields, Dokploy/FrankenPHP deploy path |
+After hackathon commits land, the diff against the baseline is:
 
-**What was not finished previously:** polished public marketplaces, full **Sell USDT** loop (PawaPay deposit → operator release → seller fiat wallet), **Sell MoMo** (`depositAndReserve` fills), **Pay with USDT** product UI + settle/refund, or a dedicated listings/dashboard experience with purchase history.
+```bash
+git diff 645ba5ad8b3c41a3a8256fc7f8000187d347ed13..HEAD
+git log --oneline 645ba5ad8b3c41a3a8256fc7f8000187d347ed13..HEAD
+```
 
----
-
-## 2. What we are building on
-
-We extend the existing stack rather than replacing it:
-
-1. **Laravel / Jetstream / Inertia / React** — same application identity and auth.
-2. **EmpiyaP2P + EmpiyaPayments ABIs** — synced from the Hardhat repo; MetaMask + ethers v5 for user txs.
-3. **Sepolia** as the demo chain; public addresses via `VITE_*` (build-time).
-4. **PawaPay** as the MoMo rail — via bundled [`laravel-pawapay`](https://github.com/Chizzoz/laravel-pawapay) (Illuminate support extended for Laravel 13).
-5. **Operator key server-side only** — never in `VITE_*`; Node sidecar signs `releaseToBuyer` / `settle` / refunds.
-
-Third-party building blocks: Laravel ecosystem, Vite, Tailwind, ethers.js, Alchemy/public RPC, PawaPay Merchant API, Dokploy/FrankenPHP, Playwright (walkthrough videos).
+This file’s own update is disclosure, not product work. Section 7 is the list that counts.
 
 ---
 
-## 3. What changed (refactor of existing)
+## 2. What the product already is
 
-Substantial refactor of the pre-existing app:
+e-Mpiya is a working **three-service MoMo ↔ USDT exchange** on Ethereum Sepolia, with PawaPay sandbox as the mobile-money rail and a server-side operator that settles on-chain after fiat succeeds.
 
-| Change | Why |
+| Journey | Status at baseline |
 | --- | --- |
-| **Laravel 9 → Laravel 13 / PHP 8.3** | Modern runtime; FrankenPHP production image |
-| **Sepolia-first listing foundation** | Real USDT `approve` + `deposit` (reset-to-zero allowance), chain helpers, amount formatting |
-| **MoMo profile binding** | Country + MNO + MSISDN on user profile before buy/pay |
-| **Marketing / landing redesign** | Brand-forward shell: three pillars (Sell USDT, Sell MoMo, Pay with USDT), markets directory with flags/MNO logos |
-| **Dokploy Dockerfile** | Multi-stage Vite build-args for `VITE_*`; runtime env for DB/PawaPay/operator |
-| **USDT display** | Human amounts rounded to reasonable decimals (avoid 18-place DB noise) |
+| MetaMask login (SIWE) | Working |
+| Sell USDT — list | Working. Approve Mock USDT and `deposit` on EmpiyaP2P from the list modal |
+| Browse USDT offers | Working. Home preview and `/listings` |
+| Sell USDT — buy | Wired. Request → seller `reserve` → PawaPay MoMo collect → operator `releaseToBuyer` → seller fiat-wallet credit |
+| Sell MoMo | Wired. List modal collects MoMo at the seller’s rate → open offer on `/momo-offers` → filler `depositAndReserve` → operator `releaseToBuyer` |
+| Pay with USDT | Wired. `EmpiyaPayments.pay` → PawaPay payout to the recipient’s MoMo → operator `settle`; **`refund` on REJECTED or FAILED** |
+| Dashboard | Working. USDT balance, per-currency fiat wallets and withdraw, my listings, purchase history |
+| Production | Live at https://p2p.oneziko.com/. `VITE_*` contract addresses are baked in at image build time |
+
+Sepolia (chain id `11155111`) addresses in this baseline:
+
+| Contract | Address |
+| --- | --- |
+| EmpiyaP2P | `0x76E69285D4dED0E5959F219014D4a64fc612d9Be` |
+| EmpiyaPayments | `0x10C38D531d6C93E16ABc2f34b091a8E07B77C0de` |
+| Mock USDT (6 decimals) | `0x2A51b5d05bbbDAB5A5746ed35C1A7708f7ADe6eD` |
+
+Those contracts live in the companion repo. They are pre-existing for this event. See that repo’s `HACKATHON_DISCLOSURE.md` for the on-chain history; it will get the same baseline treatment.
 
 ---
 
-## 4. What is new
+## 3. Pre-existing inventory
 
-### Product surfaces
+Everything in this section ships in `645ba5a`. None of it is Agentic Markets work.
 
-| New | Description |
+### Application
+
+| Area | What exists |
 | --- | --- |
-| **`/listings`** | Dedicated **Sell USDT** marketplace (open offers) |
-| **`/momo-offers`** | Dedicated **Sell MoMo** marketplace + create-offer modal |
-| **Dashboard v2** | USDT balance, per-currency fiat wallets + withdraw, my listings, purchase history |
-| **Pay with USDT (`/pay`)** | EmpiyaPayments.pay → PawaPay payout → settle / refund on failure |
-| **Sell USDT buy flow** | Request → seller `reserve` → MoMo deposit → release → seller fiat wallet credit |
+| App shell | Laravel 13, Jetstream, Inertia, React (TypeScript), Tailwind, MySQL. Upgraded from Laravel 9 / PHP to PHP 8.3 |
+| Auth | MetaMask SIWE (`Web3AuthController`), session user with `eth_address` |
+| Profile | Country, mobile-network operator, and MSISDN bound on the user before buy or pay |
+| Marketing | Landing with three pillars (Sell USDT, Sell MoMo, Pay with USDT) and a markets directory (flags and MNO logos) |
+| Deploy | Dokploy + FrankenPHP. Multi-stage Dockerfile passes `VITE_*` as build args. Runtime env holds DB, PawaPay, and the operator key |
 
-### Backend / MoMo / settlement
+### Surfaces
 
-| New | Description |
+| Route | What exists |
 | --- | --- |
-| Bundled **laravel-pawapay** | Deposits, payouts, status checks on Laravel 13 |
-| **`momo_transfers`** + settlement fields on transactions | Persistence for PawaPay ids and links |
-| **Webhooks** | `POST /webhooks/pawapay/deposits` & `/payouts` (+ poll job fallback) |
-| **`MomoSettlementService`** | Status envelope handling (`FOUND` → `data.status`), release/payout/settle orchestration |
-| **`EmpiyaOperatorService` + `scripts/empiya-operator.mjs`** | Server-side signed operator txs |
-| **Smoke scripts** | Config/RPC/PawaPay sandbox checks; Zambia COMPLETED test MSISDNs |
+| `/` | Landing, markets directory, preview of open USDT offers and open MoMo offers |
+| `/listings` | Sell USDT marketplace |
+| `/momo-offers` | Sell MoMo marketplace. Create and cancel from the list modal |
+| `/dashboard` | USDT balance, fiat wallets, withdraw, my listings, purchases (authenticated) |
+| `/pay` and `/pay/history` | Pay with USDT, then redeem as MoMo |
+| `/metamask-login`, `/eth/signature`, `/eth/authenticate` | Wallet login |
+| `POST /webhooks/pawapay/deposits` and `/payouts` | PawaPay status webhooks, plus a scheduled poll job |
 
-### DX / demo
+List USDT and List MoMo open as modals from the header and the landing page.
 
-| New | Description |
+### Settlement and fiat
+
+| Piece | What exists |
 | --- | --- |
-| Playwright walkthroughs | Captioned videos for list / buy / pay-redeem; combined MP4 with chapters |
-| Dokploy docs for `VITE_*` build-args | Prevent empty contract addresses in production bundles |
+| [laravel-pawapay](https://github.com/Chizzoz/laravel-pawapay) | Bundled at `packages/laravel-pawapay`. Deposits, payouts, and status checks. Illuminate support extended for Laravel 13 |
+| `momo_transfers`, `buy_orders`, `fiat_wallets`, `wallet_ledger_entries` | Persistence for PawaPay ids, MoMo offers, and per-currency seller balances |
+| `MomoSettlementService` | Reads the PawaPay status envelope and drives release, payout, and settle |
+| `EmpiyaOperatorService` + `scripts/empiya-operator.mjs` | Server-side signing of `releaseToBuyer`, `settle`, and `refund`. The operator key is never in `VITE_*` |
+| `RetryEmpiyaOperatorSettlement` | Console command for settlements stuck after MoMo already completed |
+| Smoke scripts | `scripts/smoke-integration.php`, `scripts/smoke-pawapay-sandbox.php` |
+| Playwright | Walkthroughs for list, buy, and pay. Combined video path documented in `e2e/README.md` |
+
+Chain calls from the browser use ethers.js v5 and MetaMask. ABIs are in `resources/js/abis/`. Helpers are `resources/js/lib/chain.ts`, `contracts.ts`, and `units.ts`.
+
+### What this repo grew out of
+
+The app started in November 2022 as a Laravel + Jetstream + Inertia/React shell (MetaMask login, early deposit and dashboard reconciliation, countries and payment methods). Through 16 November 2026 that shell became the three-service demo above: Sepolia listing foundation, MoMo profile binding, PawaPay wiring, operator settlement, fiat wallets, marketplace and dashboard, and the Dokploy production path.
+
+An earlier version of this file (committed 14 November 2026 in `7d89dc5`, covering work merged through `645ba5a`) described that November 2026 completion for judges. **That completion is closed.** It is pre-existing for Agentic Markets, not work done at this event.
 
 ---
 
-## 5. How functional it was before vs now
+## 4. Not in the baseline
 
-### Before
+Confirmed against `645ba5a`. These are absent so later hackathon work is easy to tell apart from the exchange that already shipped:
 
-| Journey | Status |
-| --- | --- |
-| MetaMask login | Worked (SIWE path) |
-| Seller deposit / list | Partially — Sepolia foundation existed; UX incomplete |
-| Browse/buy with MoMo | **Not end-to-end** — no reliable PawaPay deposit → release → seller settlement |
-| Sell MoMo / Pay with USDT | **Stub / unwired** |
-| Marketplace IA | Home/dashboard fragments; no dedicated listings + purchase history |
-| Production | Deployable, but Vite contract addresses easy to miss at **build** time |
+- No autonomous or AI agents, agent wallets, or agent-to-agent payments
+- No x402, ERC-8004, ENS, Hedera, or Uniswap integration
+- No natural-language or model-driven trading, listing, or payout flow
+- No new chain besides the existing Sepolia deployment
 
-### Now
+The baseline product is a human-operated P2P exchange: a person connects MetaMask, lists or pays, and PawaPay plus the operator settle the fiat leg.
 
-| Journey | Status |
-| --- | --- |
-| Sell USDT (list) | **Working** on Sepolia with mintable MockUSDT + MetaMask modal |
-| Browse USDT offers | **Working** (`/` preview + `/listings`) |
-| Sell USDT buy (sandbox) | **Wired** — request → reserve → deposit → release → **fiat wallet credit** |
-| Sell MoMo | **Wired** — MoMo collect → `/momo-offers` → `depositAndReserve` fill → release |
-| Pay with USDT | **Wired** — pay → payout → settle; refund on REJECTED/FAILED |
-| Dashboard | **Working** — USDT + fiat wallets, my listings, purchases |
-| Production demo | **Live** at p2p.oneziko.com — requires rebuild with `VITE_*` build-args after contract redeploys |
+---
 
-**Summary:** Before, the webapp was a **wallet-authenticated Sepolia listing shell** with incomplete fiat rails. Now it is a **three-service MoMo ↔ USDT demo**: Sell USDT, Sell MoMo, and Pay with USDT, with operator settlement and PawaPay sandbox integration.
+## 5. Third-party building blocks
+
+Used as dependencies, not as hackathon work: Laravel, Jetstream, Inertia, React, Vite, Tailwind, ethers.js, Alchemy or a public Sepolia RPC, PawaPay Merchant API (sandbox), Dokploy, FrankenPHP, Playwright.
 
 ---
 
 ## 6. Honest attribution
 
-- **Pre-existing:** Laravel/Jetstream app, MetaMask auth, early deposit/dashboard reconciliation, MoMo profile seeds, Dokploy baseline, contracts ABIs/design from the sibling repo.
-- **Built during / for this submission push:** landing + USDT/MoMo marketplaces + dashboard IA, full PawaPay wiring, operator settlement path, Sell MoMo / Pay with USDT, fiat wallets, buy card flow, sandbox smoke/walkthrough tooling, production Vite build-arg fixes for current Sepolia addresses.
-- **Judging note:** Please evaluate **new MoMo + settlement product loops and UX**, not a claim that Laravel/Jetstream or MetaMask login were invented during the hackathon.
+- **Pre-existing (this entire repository through `645ba5a`):** the Laravel/Jetstream application, MetaMask login, all three product loops (Sell USDT, Sell MoMo, Pay with USDT), PawaPay wiring, operator settlement, fiat wallets, marketplace and dashboard, production deploy, tests and walkthrough tooling, and the Sepolia contracts it calls.
+- **Not claimed as invented here:** Laravel, Jetstream, MetaMask, PawaPay, or the smart-contract platform those loops sit on.
+- **Agentic Markets work:** none yet. Section 7 is the only place that will list it.
+
+Please judge the event on what section 7 eventually records, checked against `git diff 645ba5a..HEAD`. Do not treat the live demo or the three MoMo loops as work done during Agentic Markets.
 
 ---
 
-## 7. Related disclosure
+## 7. Work during Agentic Markets
 
-See the contracts repo [`HACKATHON_DISCLOSURE.md`](https://github.com/Chizzoz/p2p-momo-crypto-exchange/blob/main/HACKATHON_DISCLOSURE.md) for on-chain pre-existing vs new deploy/integration work.
+**Empty on purpose.** This section will be updated after the hackathon changes land, and before submission.
+
+Until then: no feature, fix, or integration below this heading is claimed.
+
+### Commits after the baseline
+
+| Commit | Date | What changed |
+| --- | --- | --- |
+| — | — | — |
+
+### New functionality
+
+_None yet._
+
+### What changed in pre-existing flows
+
+_None yet._
+
+### Demo of the new work
+
+_Not recorded yet._ The baseline demo remains https://p2p.oneziko.com/.
+
+---
+
+## 8. Related disclosure
+
+On-chain pre-existing work is disclosed separately in the contracts repo: [`HACKATHON_DISCLOSURE.md`](https://github.com/Chizzoz/p2p-momo-crypto-exchange/blob/main/HACKATHON_DISCLOSURE.md).
