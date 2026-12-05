@@ -157,6 +157,9 @@ This section is the list that counts. A later commit that only edits this file, 
 - `prepare_pay_with_usdt` and `request_buy`. Both return a proposal. Dry run is the default. Spending limits, a recipient allowlist, and idempotency are enforced before a proposal is stored.
 - `get_trade_status` for a proposal, a Pay with USDT transfer, or a Sell USDT listing. Phone numbers are masked.
 - Human approval at `/agent/proposals/{id}`. The person who approves is logged in. Pay approval signs the existing `EmpiyaPayments.pay` in the browser, then the app calls the existing payout. Buy approval uses the same checks as a normal buy request and only sets `reserved_buyer`.
+- `suggest_list_price` suggests a Sell USDT price from the reference rate. It does not create a listing.
+- `diagnose_settlements` and `GET /api/agent/v1/settlements/stuck` report completed mobile-money transfers that have not been released or settled. They do not call the operator.
+- `/agent/proposals` lists prepared quotes and the rate sources for a logged-in person. `GET /api/agent/v1/interface` tells a second agent where the public offers are and that a human still approves.
 
 ### What changed in pre-existing flows
 

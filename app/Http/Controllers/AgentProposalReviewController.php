@@ -16,6 +16,20 @@ class AgentProposalReviewController extends Controller
 {
     public function __construct(protected AgentProposalApproval $approval) {}
 
+    public function index(): Response
+    {
+        $proposals = AgentProposal::query()
+            ->orderByDesc('created_at')
+            ->limit(50)
+            ->get()
+            ->map(fn (AgentProposal $proposal) => $this->summary($proposal))
+            ->all();
+
+        return Inertia::render('AgentProposals', [
+            'proposals' => $proposals,
+        ]);
+    }
+
     public function show(Request $request, AgentProposal $proposal): Response
     {
         $payload = is_array($proposal->payload) ? $proposal->payload : [];
@@ -66,6 +80,48 @@ class AgentProposalReviewController extends Controller
             'message' => $message,
             'next' => $updated->kind === 'buy_usdt' ? 'seller_reserve' : 'payout',
         ]);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function summary(AgentProposal $proposal): array
+    {
+        $payload = is_array($proposal->payload) ? $proposal->payload : [];
+        $quote = is_array($payload['quote'] ?? null) ? $payload['quote'] : [];
+        $recipient = is_array($payload['recipient'] ?? null) ? $payload['recipient'] : null;
+        $sources = is_array($quote['sources'] ?? null) ? $quote['sources'] : [];
+        $used = [];
+        foreach ($sources as $source) {
+            if (is_array($source) && ! empty($source['used']) && isset($source['provider'])) {
+                $used[] = (string) $source['provider'];
+            }
+        }
+
+        return [
+            'id' => $proposal->id,
+            'kind' => $proposal->kind,
+            'status' => $proposal->status,
+            'usdt_amount' => (string) $proposal->usdt_amount,
+            'fiat_amount' => (string) ($payload['fiat_amount'] ?? ''),
+            'currency' => $proposal->currency,
+            'rate' => (string) ($quote['rate'] ?? ''),
+            'as_of' => (string) ($quote['as_of'] ?? ''),
+            'validated' => (bool) ($quote['validated'] ?? false),
+            'sources' => $used,
+            'recipient_hint' => $recipient ? $this->mask((string) ($recipient['e164'] ?? '')) : null,
+            'created_at' => $proposal->created_at?->toIso8601String(),
+        ];
+    }
+
+    private function mask(string $phone): string
+    {
+        $digits = preg_replace('/\D/', '', $phone) ?? '';
+        if (strlen($digits) < 4) {
+            return '***';
+        }
+
+        return '***'.substr($digits, -4);
     }
 
     /**

@@ -139,9 +139,16 @@ Not recorded yet. One continuous take is enough:
 
 Raise `EMPIYA_QUOTE_TTL_MS` above 60000 if the wallet step needs a longer quote. Approval is refused 10 minutes after `expires_at`.
 
-### Stretch, only after the demos pass
+### Stretch — in the package as 0.3.0
 
-Lister pricing assistant, a read-only settlement watchdog, an Agent Console page, and machine-readable offers for a second agent. No contract rewrite, no PawaPay replacement, no mainnet, no key custody, no spending without approval, no on-chain oracle.
+The two sandbox demos are still unrun. These additions do not wait on them, and they still do not move money.
+
+- `suggest_list_price` proposes a Sell USDT unit price from 500 bps under the reference to 1000 bps over it. It requires the `quote` scope and a validated two-source rate. It does not create a listing and it does not spend the daily limit. A person still lists from the app.
+- `diagnose_settlements` lists completed mobile-money transfers whose on-chain release or settle has not happened. It needs the app URL and the service token. It does not call the operator and it does not return phone numbers. The same check is `GET /api/agent/v1/settlements/stuck`.
+- Logged-in people can review prepared quotes at `/agent/proposals`. Each row shows the rate, the sources that were used, and a link to approve. Phone numbers are masked.
+- `GET /api/agent/v1/interface` is a public description for a second agent: the offer URLs, the tool names, and the rule that a human still approves. It is not a payment route.
+
+No contract rewrite, no PawaPay replacement, no mainnet, no key custody, no spending without approval, no on-chain oracle.
 
 ## Run
 
