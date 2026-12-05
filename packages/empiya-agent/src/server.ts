@@ -1,0 +1,239 @@
+import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
+import { z } from 'zod';
+import { flows } from './flows.ts';
+import { FixtureMarketClient } from './markets/fixture.ts';
+import { HttpMarketClient } from './markets/httpClient.ts';
+import type { MarketClient } from './markets/types.ts';
+import { RateEngine } from './rates/engine.ts';
+import { defaultRateSources } from './rates/httpSources.ts';
+import { QuoteService } from './rates/quotes.ts';
+import {
+  compareOfferToMarket,
+  getQuote,
+  getReferenceRate,
+  listOffers,
+  validateRecipientTool,
+  type ToolResult,
+} from './tools/readTools.ts';
+
+const readOnly = { readOnlyHint: true, openWorldHint: true } as const;
+
+function integerEnv(name: string, fallback: number): number {
+  const raw = process.env[name];
+  if (!raw) {
+    return fallback;
+  }
+  const value = Number(raw);
+  if (!Number.isInteger(value) || value < 0) {
+    throw new Error(`${name} must be a non-negative integer`);
+  }
+  return value;
+}
+
+function marketsFromEnv(): MarketClient {
+  const baseUrl = process.env.EMPIYA_API_BASE_URL?.trim();
+  if (!baseUrl) {
+    return new FixtureMarketClient();
+  }
+  return new HttpMarketClient(baseUrl);
+}
+
+function asCallResult(result: ToolResult) {
+  const body = result.ok
+    ? result.data
+    : { code: result.code, error: result.error, details: result.details };
+  return {
+    content: [{ type: 'text' as const, text: JSON.stringify(body, null, 2) }],
+    isError: !result.ok,
+  };
+}
+
+async function resourceJson(load: () => Promise<unknown> | unknown): Promise<string> {
+  try {
+    return JSON.stringify(await load(), null, 2);
+  } catch (error) {
+    return JSON.stringify(
+      { ok: false, error: error instanceof Error ? error.message : 'Resource read failed.' },
+      null,
+      2,
+    );
+  }
+}
+
+const sources = defaultRateSources();
+const rates = new RateEngine({
+  ...sources,
+  toleranceBps: integerEnv('EMPIYA_RATE_TOLERANCE_BPS', 150),
+  cryptoMaxAgeMs: integerEnv('EMPIYA_CRYPTO_MAX_AGE_MS', 5 * 60 * 1000),
+  fiatMaxAgeMs: integerEnv('EMPIYA_FIAT_MAX_AGE_MS', 50 * 60 * 60 * 1000),
+});
+const quotes = new QuoteService(rates, {
+  ttlMs: integerEnv('EMPIYA_QUOTE_TTL_MS', 60_000),
+});
+const markets = marketsFromEnv();
+const context = { rates, quotes, markets };
+
+const server = new McpServer({
+  name: 'empiya',
+  version: '0.1.0',
+});
+
+server.registerTool(
+  'get_reference_rate',
+  {
+    description:
+      'Reference price for 1 USDT in a local currency. Combines two USDT/USD sources and two USD/fiat sources. This is not an on-chain oracle and it does not move money.',
+    inputSchema: { currency: z.string() },
+    annotations: readOnly,
+  },
+  async ({ currency }) => asCallResult(await getReferenceRate(context, currency)),
+);
+
+server.registerTool(
+  'get_quote',
+  {
+    description:
+      'Build an expiring quote for pay_with_usdt or buy_usdt. Pass exactly one of usdt_amount or fiat_amount. The quote is stored in this process until it expires. It does not reserve liquidity or move money.',
+    inputSchema: {
+      direction: z.enum(['pay_with_usdt', 'buy_usdt']),
+      currency: z.string(),
+      usdt_amount: z.string().optional(),
+      fiat_amount: z.string().optional(),
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
+  },
+  async ({ direction, currency, usdt_amount, fiat_amount }) =>
+    asCallResult(
+      await getQuote(context, {
+        direction,
+        currency,
+        usdtAmount: usdt_amount,
+        fiatAmount: fiat_amount,
+      }),
+    ),
+);
+
+server.registerTool(
+  'list_offers',
+  {
+    description: 'List open Sell USDT and Sell MoMo offers. Read-only.',
+    inputSchema: {
+      currency: z.string().optional(),
+      kind: z.enum(['sell_usdt', 'sell_momo']).optional(),
+    },
+    annotations: readOnly,
+  },
+  async ({ currency, kind }) => asCallResult(await listOffers(context, { currency, kind })),
+);
+
+server.registerTool(
+  'compare_offer_to_market',
+  {
+    description:
+      'Compare an offer unit price (local currency per 1 USDT) with the reference rate. Returns the premium in basis points and whether it sits inside the band. Default band is 300 bps.',
+    inputSchema: {
+      kind: z.enum(['sell_usdt', 'sell_momo']),
+      currency: z.string(),
+      unit_price: z.string(),
+      max_distance_bps: z.number().int().nonnegative().optional(),
+    },
+    annotations: readOnly,
+  },
+  async ({ kind, currency, unit_price, max_distance_bps }) =>
+    asCallResult(
+      await compareOfferToMarket(context, {
+        kind,
+        currency,
+        unitPrice: unit_price,
+        maxDistanceBps: max_distance_bps,
+      }),
+    ),
+);
+
+server.registerTool(
+  'validate_recipient',
+  {
+    description:
+      'Check a mobile-money number against supported markets. Zambia numbers resolve MTN, Airtel, or Zamtel. A valid number is not approval to pay it.',
+    inputSchema: {
+      phone: z.string(),
+      country_iso3: z.string().optional(),
+    },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  },
+  async ({ phone, country_iso3 }) => asCallResult(validateRecipientTool(phone, country_iso3)),
+);
+
+server.registerResource(
+  'flows',
+  'empiya://flows',
+  {
+    description: 'State machines for Sell USDT, Sell MoMo, and Pay with USDT.',
+    mimeType: 'application/json',
+  },
+  async uri => ({
+    contents: [{ uri: uri.href, mimeType: 'application/json', text: JSON.stringify(flows, null, 2) }],
+  }),
+);
+
+server.registerResource(
+  'markets',
+  'empiya://markets',
+  {
+    description: 'Countries, currencies, and mobile-money networks. Does not include prices.',
+    mimeType: 'application/json',
+  },
+  async uri => ({
+    contents: [
+      {
+        uri: uri.href,
+        mimeType: 'application/json',
+        text: await resourceJson(() => markets.markets()),
+      },
+    ],
+  }),
+);
+
+server.registerResource(
+  'contracts',
+  'empiya://contracts',
+  {
+    description: 'Chain id and contract addresses for the connected deployment.',
+    mimeType: 'application/json',
+  },
+  async uri => ({
+    contents: [
+      {
+        uri: uri.href,
+        mimeType: 'application/json',
+        text: await resourceJson(() => markets.contracts()),
+      },
+    ],
+  }),
+);
+
+server.registerResource(
+  'zmw-reference-rate',
+  'empiya://rates/zmw',
+  {
+    description: 'Latest ZMW reference rate, with sources and as-of time. Other currencies use get_reference_rate.',
+    mimeType: 'application/json',
+  },
+  async uri => ({
+    contents: [
+      {
+        uri: uri.href,
+        mimeType: 'application/json',
+        text: await resourceJson(async () => {
+          const result = await getReferenceRate(context, 'ZMW');
+          return result.ok ? result.data : { code: result.code, error: result.error, details: result.details };
+        }),
+      },
+    ],
+  }),
+);
+
+const transport = new StdioServerTransport();
+await server.connect(transport);
+console.error('empiya agent MCP server listening on stdio');

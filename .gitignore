@@ -1,4 +1,5 @@
 /node_modules
+packages/empiya-agent/node_modules/
 /public/build
 /public/hot
 /public/storage

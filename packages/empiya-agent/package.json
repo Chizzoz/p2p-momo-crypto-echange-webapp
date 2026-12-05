@@ -1,0 +1,23 @@
+{
+  "name": "@empiya/agent",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "MCP server, reference rates, and quotes for e-Mpiya. Does not hold keys or move money.",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "tsx src/server.ts",
+    "test": "tsx --test src/**/*.test.ts"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "zod": "^3.25.76"
+  },
+  "devDependencies": {
+    "@types/node": "^24.10.1",
+    "tsx": "^4.21.0",
+    "typescript": "^5.7.2"
+  }
+}

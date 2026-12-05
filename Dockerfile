@@ -50,7 +50,11 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 ADD --chmod=0755 https://github.com/mlocati/docker-php-extension-installer/releases/latest/download/install-php-extensions /usr/local/bin/
 
-RUN install-php-extensions \
+# FrankenPHP's Debian image does not ship a usable libavif, so the installer
+# would compile AV1 (cmake, nasm, meson, libaom) into /var/cache/apt/archives
+# and fail the build when the host is short on disk. Profile photos only need
+# JPEG/PNG/WebP. IPE_GD_WITHOUTAVIF skips that toolchain.
+RUN IPE_GD_WITHOUTAVIF=1 install-php-extensions \
     bcmath \
     gd \
     gmp \
