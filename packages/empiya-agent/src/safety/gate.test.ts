@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { SafetyError, SafetyGate, type AgentKey } from './gate.ts';
+import { SafetyError, SafetyGate, loadAgentKeys, type AgentKey } from './gate.ts';
 
 const key: AgentKey = {
   id: 'demo',
@@ -92,6 +92,35 @@ describe('SafetyGate', () => {
     now = new Date('2026-12-06T00:10:00.000Z');
     const next = reserve(safety, { idempotencyKey: 'tomorrow', usdtAmount: '40' });
     assert.equal(next.spentToday, '40.000000');
+  });
+
+  it('reads spending limits from either camelCase or snake_case fields', () => {
+    const snake = loadAgentKeys(JSON.stringify([{
+      id: 'judge',
+      secret: 'local-demo-secret',
+      scopes: ['prepare_pay', 'status'],
+      max_usdt_per_action: '25',
+      max_usdt_per_day: '50',
+      allowlist: ['260763456789'],
+    }]));
+    assert.equal(snake[0]?.maxUsdtPerAction, '25');
+    assert.equal(snake[0]?.maxUsdtPerDay, '50');
+    assert.deepEqual(snake[0]?.allowlist, ['+260763456789']);
+
+    const safety = new SafetyGate(snake);
+    assert.throws(
+      () => safety.reserve({
+        secret: 'local-demo-secret',
+        scope: 'prepare_pay',
+        tool: 'prepare_pay_with_usdt',
+        idempotencyKey: 'over',
+        fingerprint: 'fp',
+        usdtAmount: '25.01',
+        recipient: '+260763456789',
+        dryRun: false,
+      }),
+      (error: unknown) => error instanceof SafetyError && error.code === 'limit',
+    );
   });
 
   it('returns a released reservation to the daily budget', () => {

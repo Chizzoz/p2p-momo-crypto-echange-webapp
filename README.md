@@ -2,7 +2,7 @@
 
 Laravel + Inertia/React frontend for the e-Mpiya P2P mobile-money crypto exchange.
 
-**Hackathon judges (ETHGlobal Agentic Markets):** [HACKATHON_DISCLOSURE.md](./HACKATHON_DISCLOSURE.md) is the baseline. Everything through `645ba5a` (16 November 2026) is pre-existing. Work done during the event will be listed in section 7 of that file.  
+**Hackathon judges (ETHGlobal Agentic Markets):** [HACKATHON_DISCLOSURE.md](./HACKATHON_DISCLOSURE.md) is the baseline. Everything through `645ba5a` (16 November 2026) is pre-existing. Section 7 lists the work done during the event. Setup for the new agent interface is in [packages/empiya-agent/README.md](./packages/empiya-agent/README.md).  
 **Investors:** [docs/INVESTOR_MEMORANDUM.md](./docs/INVESTOR_MEMORANDUM.md) · pitch deck [docs/e-mpiya-pitchdeck.html](./docs/e-mpiya-pitchdeck.html)
 
 1. Frontend repository: https://github.com/Chizzoz/p2p-momo-crypto-echange-webapp  
