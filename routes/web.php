@@ -91,6 +91,8 @@ Route::middleware([
     Route::get('/momo-transfers/{transfer}', [TradeController::class, 'transferStatus'])
         ->name('momo_transfers.status');
 
+    Route::get('/agent/proposals', [AgentProposalReviewController::class, 'index'])
+        ->name('agent.proposals.index');
     Route::get('/agent/proposals/{proposal}', [AgentProposalReviewController::class, 'show'])
         ->name('agent.proposals.review');
     Route::post('/agent/proposals/{proposal}/approve', [AgentProposalReviewController::class, 'approve'])

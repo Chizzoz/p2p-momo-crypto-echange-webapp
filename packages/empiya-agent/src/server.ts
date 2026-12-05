@@ -12,6 +12,8 @@ import { AgentApi } from './safety/agentApi.ts';
 import { loadAgentKeys, SafetyGate } from './safety/gate.ts';
 import { MemoryProposalStore, type ProposalStore } from './safety/store.ts';
 import { getTradeStatus, preparePayWithUsdt, requestBuy } from './tools/prepareTools.ts';
+import { suggestListPriceTool } from './tools/pricing.ts';
+import { diagnoseSettlements } from './tools/watch.ts';
 import {
   compareOfferToMarket,
   getQuote,
@@ -90,11 +92,12 @@ const prepare = {
   remoteStatus: remote
     ? (subject: 'pay' | 'listing', id: string) => remote.tradeStatus(subject, id)
     : undefined,
+  remoteWatch: remote ? () => remote.stuckSettlements() : undefined,
 };
 
 const server = new McpServer({
   name: 'empiya',
-  version: '0.2.0',
+  version: '0.3.0',
 });
 
 server.registerTool(
@@ -191,6 +194,28 @@ const proposalAnnotations = {
 } as const;
 
 server.registerTool(
+  'suggest_list_price',
+  {
+    description:
+      'Suggest a Sell USDT list price at a spread over the reference rate, from -500 to 1000 basis points. Requires a validated two-source rate. This does not create a listing, spend the daily limit, or move money.',
+    inputSchema: {
+      currency: z.string(),
+      usdt_amount: z.string(),
+      spread_bps: z.number().int().min(-500).max(1000),
+    },
+    annotations: readOnly,
+  },
+  async ({ currency, usdt_amount, spread_bps }) =>
+    asCallResult(
+      await suggestListPriceTool(prepare, {
+        currency,
+        usdtAmount: usdt_amount,
+        spreadBps: spread_bps,
+      }),
+    ),
+);
+
+server.registerTool(
   'prepare_pay_with_usdt',
   {
     description:
@@ -254,6 +279,17 @@ server.registerTool(
     annotations: readOnly,
   },
   async ({ subject, id }) => asCallResult(await getTradeStatus(prepare, { subject, id })),
+);
+
+server.registerTool(
+  'diagnose_settlements',
+  {
+    description:
+      'List mobile-money transfers that completed without the matching on-chain release or settle. Read only. It does not call the operator and it does not include phone numbers.',
+    inputSchema: {},
+    annotations: readOnly,
+  },
+  async () => asCallResult(await diagnoseSettlements(prepare)),
 );
 
 server.registerResource(

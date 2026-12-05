@@ -34,6 +34,14 @@ export class AgentApi implements ProposalStore {
     return body.proposal;
   }
 
+  async stuckSettlements(): Promise<unknown> {
+    const response = await this.request('/api/agent/v1/settlements/stuck', { method: 'GET' });
+    if (!response.ok) {
+      throw new Error(`GET /api/agent/v1/settlements/stuck returned ${response.status}`);
+    }
+    return response.json();
+  }
+
   async tradeStatus(subject: 'pay' | 'listing', id: string): Promise<unknown> {
     const path = subject === 'pay' ? `/api/agent/v1/trades/pay/${id}` : `/api/agent/v1/trades/listings/${id}`;
     const response = await this.request(path, { method: 'GET' });

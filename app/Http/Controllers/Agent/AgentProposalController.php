@@ -8,6 +8,7 @@ use App\Models\MomoTransfer;
 use App\Models\Transaction;
 use App\Services\Agent\AgentProposalService;
 use App\Services\Agent\AgentTradeStatus;
+use App\Services\Agent\SettlementWatch;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -53,6 +54,11 @@ class AgentProposalController extends Controller
         }
 
         return response()->json(['proposal' => $this->proposals->present($row)]);
+    }
+
+    public function stuck(SettlementWatch $watch): JsonResponse
+    {
+        return response()->json($watch->stuck());
     }
 
     public function pay(int $transfer): JsonResponse
