@@ -16,4 +16,7 @@ return [
     'usdt_address' => env('EMPIYA_USDT_ADDRESS', env('VITE_USDT_ADDRESS', '0x7169D38820dfd117C3FA1f22a697dBA58d90BA06')),
 
     'usdt_decimals' => (int) env('EMPIYA_USDT_DECIMALS', env('VITE_USDT_DECIMALS', 6)),
+
+    // Shared by the MCP process and this app. Not a wallet key and not the operator key.
+    'agent_service_token' => env('EMPIYA_AGENT_SERVICE_TOKEN'),
 ];

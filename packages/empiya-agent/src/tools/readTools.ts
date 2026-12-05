@@ -1,4 +1,4 @@
-import { compareOffer } from '../markets/compare.ts';
+import { compareOffer, DEFAULT_MAX_DISTANCE_BPS } from '../markets/compare.ts';
 import type { MarketClient, OfferKind } from '../markets/types.ts';
 import { validateRecipient } from '../recipient.ts';
 import { RateError } from '../rates/types.ts';
@@ -15,8 +15,6 @@ export type ReadToolContext = {
   quotes: QuoteService;
   markets: MarketClient;
 };
-
-const DEFAULT_BAND_BPS = 300;
 
 export async function getReferenceRate(
   context: ReadToolContext,
@@ -93,7 +91,7 @@ export async function compareOfferToMarket(
         currency: input.currency,
         unitPrice: input.unitPrice,
         reference,
-        maxDistanceBps: input.maxDistanceBps ?? DEFAULT_BAND_BPS,
+        maxDistanceBps: input.maxDistanceBps ?? DEFAULT_MAX_DISTANCE_BPS,
       }),
     };
   } catch (error) {

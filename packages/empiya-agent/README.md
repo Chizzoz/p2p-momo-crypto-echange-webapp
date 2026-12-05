@@ -39,14 +39,22 @@ Rate rules, covered by tests:
 - If USDT/USD is outside 0.95–1.05, no rate is returned.
 - Quotes disappear after `expires_at`. Restarting the process drops them. Persisting a quote on a trade is phase 2.
 
-### Phase 2 — next
+### Phase 2 — in progress
 
-Safety layer, then the tools that prepare money movement.
+Safety layer and proposal tools. Nothing here sends mobile money or signs a transaction.
 
-- Scoped API keys, per-action and daily limits, recipient allowlist, idempotency keys, dry-run by default, audit log.
-- `prepare_pay_with_usdt` and `request_buy` return a proposal. A human approves it with a wallet signature or an explicit confirmation. The existing Laravel settlement path performs the move.
-- `get_trade_status` combines on-chain state, the PawaPay transfer, and settlement.
-- Store the quote id, sources, and as-of time on the trade.
+- Scoped API keys (`EMPIYA_AGENT_KEYS_JSON` plus `EMPIYA_AGENT_API_KEY` for this process), a per-action USDT limit, a UTC-day USDT limit, a recipient allowlist, and idempotency keys. A dry run is the default and does not reserve the daily limit.
+- `prepare_pay_with_usdt` and `request_buy` return a proposal with `moves_money: false`. Set `dry_run` to false to store it as `awaiting_approval`. A human still has to approve it in the app before the existing settlement path runs. That approval step is phase 3.
+- A degraded or single-source quote cannot be submitted. A buy is refused when the offer is more than 300 bps from the quote.
+- `get_trade_status` reads a stored proposal, or (when the app URL and service token are set) a Pay with USDT transfer or a Sell USDT listing. The listing and pay views join on-chain state, mobile-money state, and settlement. Phone numbers are masked.
+- The quote id, rate, sources, and as-of time are stored on the proposal. Laravel keeps submitted proposals in `agent_proposals` behind `EMPIYA_AGENT_SERVICE_TOKEN`.
+- Recent decisions are on the `empiya://audit` resource. Secrets are not included.
+
+| Variable | Purpose |
+| --- | --- |
+| `EMPIYA_AGENT_KEYS_JSON` | Array of `{id, secret, scopes, max_usdt_per_action, max_usdt_per_day, allowlist}` |
+| `EMPIYA_AGENT_API_KEY` | Secret this process acts as. Scopes used: `prepare_pay`, `prepare_buy`, `status` |
+| `EMPIYA_AGENT_SERVICE_TOKEN` | Bearer token the app requires before it stores a proposal or returns a trade |
 
 ### Phase 3
 

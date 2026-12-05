@@ -8,6 +8,10 @@ import type { MarketClient } from './markets/types.ts';
 import { RateEngine } from './rates/engine.ts';
 import { defaultRateSources } from './rates/httpSources.ts';
 import { QuoteService } from './rates/quotes.ts';
+import { AgentApi } from './safety/agentApi.ts';
+import { loadAgentKeys, SafetyGate } from './safety/gate.ts';
+import { MemoryProposalStore, type ProposalStore } from './safety/store.ts';
+import { getTradeStatus, preparePayWithUsdt, requestBuy } from './tools/prepareTools.ts';
 import {
   compareOfferToMarket,
   getQuote,
@@ -73,10 +77,24 @@ const quotes = new QuoteService(rates, {
 });
 const markets = marketsFromEnv();
 const context = { rates, quotes, markets };
+const safety = new SafetyGate(loadAgentKeys(process.env.EMPIYA_AGENT_KEYS_JSON));
+const serviceToken = process.env.EMPIYA_AGENT_SERVICE_TOKEN?.trim();
+const apiBaseUrl = process.env.EMPIYA_API_BASE_URL?.trim();
+const remote = apiBaseUrl && serviceToken ? new AgentApi(apiBaseUrl, serviceToken) : null;
+const store: ProposalStore = remote ?? new MemoryProposalStore();
+const prepare = {
+  ...context,
+  safety,
+  store,
+  agentSecret: process.env.EMPIYA_AGENT_API_KEY,
+  remoteStatus: remote
+    ? (subject: 'pay' | 'listing', id: string) => remote.tradeStatus(subject, id)
+    : undefined,
+};
 
 const server = new McpServer({
   name: 'empiya',
-  version: '0.1.0',
+  version: '0.2.0',
 });
 
 server.registerTool(
@@ -165,6 +183,79 @@ server.registerTool(
   async ({ phone, country_iso3 }) => asCallResult(validateRecipientTool(phone, country_iso3)),
 );
 
+const proposalAnnotations = {
+  readOnlyHint: false,
+  destructiveHint: false,
+  idempotentHint: true,
+  openWorldHint: false,
+} as const;
+
+server.registerTool(
+  'prepare_pay_with_usdt',
+  {
+    description:
+      'Prepare a USDT payment to a mobile-money number. Dry-run by default. A submitted proposal waits for a human to approve it. This tool never sends mobile money or signs a transaction.',
+    inputSchema: {
+      quote_id: z.string(),
+      phone: z.string(),
+      country_iso3: z.string().optional(),
+      idempotency_key: z.string(),
+      dry_run: z.boolean().optional(),
+    },
+    annotations: proposalAnnotations,
+  },
+  async ({ quote_id, phone, country_iso3, idempotency_key, dry_run }) =>
+    asCallResult(
+      await preparePayWithUsdt(prepare, {
+        quoteId: quote_id,
+        phone,
+        countryIso3: country_iso3,
+        idempotencyKey: idempotency_key,
+        dryRun: dry_run !== false,
+      }),
+    ),
+);
+
+server.registerTool(
+  'request_buy',
+  {
+    description:
+      'Prepare a request to buy an open Sell USDT offer at a quoted rate. The offer must sit inside 300 bps of that quote. Dry-run by default. This tool does not reserve the listing or take mobile money.',
+    inputSchema: {
+      offer_id: z.string(),
+      quote_id: z.string(),
+      buyer_address: z.string(),
+      idempotency_key: z.string(),
+      dry_run: z.boolean().optional(),
+    },
+    annotations: proposalAnnotations,
+  },
+  async ({ offer_id, quote_id, buyer_address, idempotency_key, dry_run }) =>
+    asCallResult(
+      await requestBuy(prepare, {
+        offerId: offer_id,
+        quoteId: quote_id,
+        buyerAddress: buyer_address,
+        idempotencyKey: idempotency_key,
+        dryRun: dry_run !== false,
+      }),
+    ),
+);
+
+server.registerTool(
+  'get_trade_status',
+  {
+    description:
+      'Read a proposal, a Pay with USDT transfer, or a Sell USDT listing. The result joins on-chain state, mobile-money state, and settlement. It does not change the trade.',
+    inputSchema: {
+      subject: z.enum(['proposal', 'pay', 'listing']),
+      id: z.string(),
+    },
+    annotations: readOnly,
+  },
+  async ({ subject, id }) => asCallResult(await getTradeStatus(prepare, { subject, id })),
+);
+
 server.registerResource(
   'flows',
   'empiya://flows',
@@ -208,6 +299,24 @@ server.registerResource(
         uri: uri.href,
         mimeType: 'application/json',
         text: await resourceJson(() => markets.contracts()),
+      },
+    ],
+  }),
+);
+
+server.registerResource(
+  'audit',
+  'empiya://audit',
+  {
+    description: 'Recent agent tool decisions. Contains key ids and outcomes, never key secrets.',
+    mimeType: 'application/json',
+  },
+  async uri => ({
+    contents: [
+      {
+        uri: uri.href,
+        mimeType: 'application/json',
+        text: JSON.stringify({ entries: safety.auditEntries().slice(-100) }, null, 2),
       },
     ],
   }),

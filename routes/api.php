@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Agent\AgentProposalController;
 use App\Http\Controllers\Agent\AgentReadController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -29,4 +30,11 @@ Route::prefix('agent/v1')->group(function () {
     Route::get('offers', [AgentReadController::class, 'offers'])->name('agent.offers');
     Route::get('markets', [AgentReadController::class, 'markets'])->name('agent.markets');
     Route::get('contracts', [AgentReadController::class, 'contracts'])->name('agent.contracts');
+
+    Route::middleware('agent.service')->group(function () {
+        Route::post('proposals', [AgentProposalController::class, 'store'])->name('agent.proposals.store');
+        Route::get('proposals/{proposal}', [AgentProposalController::class, 'show'])->name('agent.proposals.show');
+        Route::get('trades/pay/{transfer}', [AgentProposalController::class, 'pay'])->name('agent.trades.pay');
+        Route::get('trades/listings/{transaction}', [AgentProposalController::class, 'listing'])->name('agent.trades.listing');
+    });
 });
