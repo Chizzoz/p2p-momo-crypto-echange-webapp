@@ -44,7 +44,7 @@ Rate rules, covered by tests:
 Safety layer and proposal tools. Nothing here sends mobile money or signs a transaction.
 
 - Scoped API keys (`EMPIYA_AGENT_KEYS_JSON` plus `EMPIYA_AGENT_API_KEY` for this process), a per-action USDT limit, a UTC-day USDT limit, a recipient allowlist, and idempotency keys. A dry run is the default and does not reserve the daily limit.
-- `prepare_pay_with_usdt` and `request_buy` return a proposal with `moves_money: false`. Set `dry_run` to false to store it as `awaiting_approval`. A human still has to approve it in the app before the existing settlement path runs. That approval step is phase 3.
+- `prepare_pay_with_usdt` and `request_buy` return a proposal with `moves_money: false`. Set `dry_run` to false to store it as `awaiting_approval`. The stored proposal includes `approval_url`. A logged-in wallet opens that page to approve it. The service token cannot approve.
 - A degraded or single-source quote cannot be submitted. A buy is refused when the offer is more than 300 bps from the quote.
 - `get_trade_status` reads a stored proposal, or (when the app URL and service token are set) a Pay with USDT transfer or a Sell USDT listing. The listing and pay views join on-chain state, mobile-money state, and settlement. Phone numbers are masked.
 - The quote id, rate, sources, and as-of time are stored on the proposal. Laravel keeps submitted proposals in `agent_proposals` behind `EMPIYA_AGENT_SERVICE_TOKEN`.
@@ -56,12 +56,21 @@ Safety layer and proposal tools. Nothing here sends mobile money or signs a tran
 | `EMPIYA_AGENT_API_KEY` | Secret this process acts as. Scopes used: `prepare_pay`, `prepare_buy`, `status` |
 | `EMPIYA_AGENT_SERVICE_TOKEN` | Bearer token the app requires before it stores a proposal or returns a trade |
 
-### Phase 3
+### Phase 3 — approval is in the app; the two sandbox runs are still manual
 
-Two sandbox demos.
+A logged-in person approves a stored proposal at `/agent/proposals/{id}`. The agent service token cannot call that page.
 
-1. Pay a Zambian mobile-money number in kwacha from USDT: validate, quote, prepare, human approves, track through settlement.
-2. Buy USDT with mobile money: quote, compare open offers, request the purchase, track the deposit through release.
+- Pay with USDT: the page signs `EmpiyaPayments.pay` in the wallet, then the app calls the existing `startPayRedeemPayout`. Seller release and operator settle stay on the current path.
+- Buy USDT: approval only sets `reserved_buyer`, using the same checks as the existing buy request. The seller still reserves on-chain, and the buyer still pays mobile money through the listing.
+- The quote can be approved until 10 minutes after `expires_at`, so a wallet prompt can finish. After that the agent must prepare a new quote.
+- Once approved, `get_trade_status` on the proposal returns `momo_transfer_id` or `transaction_id`. Status for that pay or listing is the existing trade-status tool.
+
+Sandbox demos still to run against PawaPay sandbox and Sepolia:
+
+1. Pay a Zambian mobile-money number in kwacha from USDT, then track the payout through settlement.
+2. Buy USDT with mobile money, then track the deposit through release.
+
+Raise `EMPIYA_QUOTE_TTL_MS` if a demo needs a longer quote than the 60 second default. The 10 minute grace starts from `expires_at`.
 
 ### Phase 4
 

@@ -5,10 +5,12 @@ namespace App\Http\Controllers;
 use App\Models\MomoTransfer;
 use App\Models\Transaction;
 use App\Models\User;
+use App\Services\BuyRequestService;
 use App\Services\EmpiyaOperatorService;
 use App\Services\MomoSettlementService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 use Throwable;
 
 class TradeController extends Controller
@@ -16,6 +18,7 @@ class TradeController extends Controller
     public function __construct(
         protected MomoSettlementService $settlement,
         protected EmpiyaOperatorService $operator,
+        protected BuyRequestService $buys,
     ) {}
 
     /**
@@ -27,37 +30,16 @@ class TradeController extends Controller
             'buyer' => ['required', 'string', 'size:42'],
         ]);
 
-        $user = $request->user();
-        if (! $user->hasBoundMomoAccount()) {
+        try {
+            $transaction = $this->buys->declare($request->user(), $transaction, $data['buyer']);
+        } catch (ValidationException $error) {
             return response()->json([
-                'message' => 'Bind your mobile money profile before buying.',
+                'message' => collect($error->errors())->flatten()->first(),
             ], 422);
         }
-
-        if (strtolower((string) $user->eth_address) !== strtolower($data['buyer'])) {
-            return response()->json([
-                'message' => 'Buyer address must match your connected wallet.',
-            ], 422);
-        }
-
-        if ((int) $transaction->status !== 0) {
-            return response()->json([
-                'message' => 'This listing is not open for purchase.',
-            ], 422);
-        }
-
-        if ($transaction->user_id === $user->id) {
-            return response()->json([
-                'message' => 'You cannot buy your own listing.',
-            ], 422);
-        }
-
-        $transaction->update([
-            'reserved_buyer' => $data['buyer'],
-        ]);
 
         return response()->json([
-            'transaction' => $transaction->fresh(),
+            'transaction' => $transaction,
             'message' => 'Buy requested. Waiting for the seller to reserve this listing for your wallet on-chain.',
             'next' => 'seller_reserve',
         ]);

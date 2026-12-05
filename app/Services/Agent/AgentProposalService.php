@@ -40,6 +40,8 @@ class AgentProposalService
             return ['proposal' => $existing, 'replay' => true];
         }
 
+        $proposal['approval_url'] = route('agent.proposals.review', ['proposal' => $proposal['id']]);
+
         $created = AgentProposal::query()->create([
             'id' => $proposal['id'],
             'agent_key_id' => $proposal['agent_key_id'],
@@ -55,5 +57,20 @@ class AgentProposalService
         ]);
 
         return ['proposal' => $created, 'replay' => false];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function present(AgentProposal $row): array
+    {
+        $payload = is_array($row->payload) ? $row->payload : [];
+        $payload['status'] = $row->status;
+        $payload['moves_money'] = false;
+        $payload['approval_url'] = route('agent.proposals.review', ['proposal' => $row->id]);
+        $payload['momo_transfer_id'] = $row->momo_transfer_id;
+        $payload['transaction_id'] = $row->transaction_id;
+
+        return $payload;
     }
 }

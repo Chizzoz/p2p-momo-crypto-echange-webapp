@@ -246,7 +246,7 @@ server.registerTool(
   'get_trade_status',
   {
     description:
-      'Read a proposal, a Pay with USDT transfer, or a Sell USDT listing. The result joins on-chain state, mobile-money state, and settlement. It does not change the trade.',
+      'Read a proposal, a Pay with USDT transfer, or a Sell USDT listing. A stored proposal includes approval_url for a person to open. After they approve, the proposal includes momo_transfer_id or transaction_id; read that pay or listing id to follow settlement. This tool does not change the trade.',
     inputSchema: {
       subject: z.enum(['proposal', 'pay', 'listing']),
       id: z.string(),

@@ -40,7 +40,7 @@ class AgentProposalController extends Controller
         $stored = $this->proposals->store($data['proposal']);
 
         return response()->json([
-            'proposal' => $stored['proposal']->payload,
+            'proposal' => $this->proposals->present($stored['proposal']),
             'replay' => $stored['replay'],
         ], $stored['replay'] ? 200 : 201);
     }
@@ -52,7 +52,7 @@ class AgentProposalController extends Controller
             return response()->json(['message' => 'Proposal not found.'], 404);
         }
 
-        return response()->json(['proposal' => $row->payload]);
+        return response()->json(['proposal' => $this->proposals->present($row)]);
     }
 
     public function pay(int $transfer): JsonResponse
