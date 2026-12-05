@@ -329,23 +329,28 @@ export function loadAgentKeys(raw: string | undefined): AgentKey[] {
     throw new Error('EMPIYA_AGENT_KEYS_JSON must be an array.');
   }
   return parsed.map(entry => {
-    const key = entry as Partial<AgentKey>;
-    if (!key.id || !key.secret || !Array.isArray(key.scopes)) {
+    const key = entry as Record<string, unknown>;
+    const id = typeof key.id === 'string' ? key.id : '';
+    const secret = typeof key.secret === 'string' ? key.secret : '';
+    if (!id || !secret || !Array.isArray(key.scopes)) {
       throw new Error('Each agent key needs id, secret, and scopes.');
     }
     const scopes = key.scopes.filter((scope): scope is Scope => SCOPES.includes(scope as Scope));
     if (scopes.length !== key.scopes.length) {
-      throw new Error(`Key ${key.id} has an unknown scope.`);
+      throw new Error(`Key ${id} has an unknown scope.`);
     }
-    parseDecimal(String(key.maxUsdtPerAction ?? ''));
-    parseDecimal(String(key.maxUsdtPerDay ?? ''));
+    const maxUsdtPerAction = String(key.maxUsdtPerAction ?? key.max_usdt_per_action ?? '');
+    const maxUsdtPerDay = String(key.maxUsdtPerDay ?? key.max_usdt_per_day ?? '');
+    parseDecimal(maxUsdtPerAction);
+    parseDecimal(maxUsdtPerDay);
+    const allowlist = Array.isArray(key.allowlist) ? key.allowlist : [];
     return {
-      id: key.id,
-      secret: key.secret,
+      id,
+      secret,
       scopes,
-      maxUsdtPerAction: String(key.maxUsdtPerAction),
-      maxUsdtPerDay: String(key.maxUsdtPerDay),
-      allowlist: (key.allowlist ?? []).map(phone => normalizeE164(String(phone))),
+      maxUsdtPerAction,
+      maxUsdtPerDay,
+      allowlist: allowlist.map(phone => normalizeE164(String(phone))),
     };
   });
 }

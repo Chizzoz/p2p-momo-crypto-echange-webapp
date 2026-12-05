@@ -2,7 +2,7 @@
 
 MCP server and reference-rate service for [ETHGlobal Agentic Markets](https://ethglobal.com/events/agenticmarkets).
 
-An agent can discover liquidity, price a trade against a reference rate, and check a mobile-money number. Anything that would move money is not in this package yet. When it is added, it will return a proposal for a human to approve. This process never holds a wallet key or the operator key.
+An agent can discover liquidity, price a trade against a reference rate, and prepare a pay or a buy. Preparing a trade returns a proposal. It does not send mobile money or sign a transaction. A logged-in person approves that proposal in the Laravel app, and only then does the existing settlement path run. This process never holds a wallet key or the operator key.
 
 The baseline product (Sell USDT, Sell MoMo, Pay with USDT, PawaPay, operator settlement) stays in the Laravel app. See the repo root [HACKATHON_DISCLOSURE.md](../../HACKATHON_DISCLOSURE.md). Commit `645ba5a` is that baseline.
 
@@ -12,13 +12,13 @@ The baseline product (Sell USDT, Sell MoMo, Pay with USDT, PawaPay, operator set
 | --- | --- | --- |
 | Rate engine, quotes, MCP tools | `packages/empiya-agent` | New. Agents talk to this process |
 | Read API | `GET /api/agent/v1/*` | Small addition. Public offers, markets, and contract addresses |
-| Trades, PawaPay, operator | Existing Laravel services | Unchanged. The MCP server does not call them yet |
+| Trades, PawaPay, operator | Existing Laravel services | Unchanged. The MCP server does not call them. Approval in the app does |
 
 Rates are reference pricing. They are not written on-chain and they are not an oracle.
 
 ## Phase plan
 
-### Phase 1 — started
+### Phase 1 — done
 
 Read-only MCP tools and the rate service.
 
@@ -39,7 +39,7 @@ Rate rules, covered by tests:
 - If USDT/USD is outside 0.95–1.05, no rate is returned.
 - Quotes disappear after `expires_at`. Restarting the process drops them. Persisting a quote on a trade is phase 2.
 
-### Phase 2 — in progress
+### Phase 2 — done
 
 Safety layer and proposal tools. Nothing here sends mobile money or signs a transaction.
 
@@ -52,7 +52,7 @@ Safety layer and proposal tools. Nothing here sends mobile money or signs a tran
 
 | Variable | Purpose |
 | --- | --- |
-| `EMPIYA_AGENT_KEYS_JSON` | Array of `{id, secret, scopes, max_usdt_per_action, max_usdt_per_day, allowlist}` |
+| `EMPIYA_AGENT_KEYS_JSON` | Array of `{id, secret, scopes, maxUsdtPerAction, maxUsdtPerDay, allowlist}`. Snake-case `max_usdt_per_action` and `max_usdt_per_day` are accepted too |
 | `EMPIYA_AGENT_API_KEY` | Secret this process acts as. Scopes used: `prepare_pay`, `prepare_buy`, `status` |
 | `EMPIYA_AGENT_SERVICE_TOKEN` | Bearer token the app requires before it stores a proposal or returns a trade |
 
@@ -72,9 +72,72 @@ Sandbox demos still to run against PawaPay sandbox and Sepolia:
 
 Raise `EMPIYA_QUOTE_TTL_MS` if a demo needs a longer quote than the 60 second default. The 10 minute grace starts from `expires_at`.
 
-### Phase 4
+### Phase 4 — judge notes and disclosure
 
-Tests already cover rate agreement, failover, staleness, quote expiry, and the offer normalizer. Still to add before submission: spending-limit tests, setup notes for a judge, the demo video, and section 7 of `HACKATHON_DISCLOSURE.md`.
+Spending limits are covered in `src/safety/gate.test.ts`: per-action cap, UTC-day cap, no double spend on replay, dry run spends nothing, the day resets, and a released reservation returns to the budget. Rate agreement, failover, staleness, quote expiry, and the offer normalizer are covered too.
+
+What a judge should read, and the shot list for the demo video, are below. Section 7 of [HACKATHON_DISCLOSURE.md](../../HACKATHON_DISCLOSURE.md) lists the commits. The video itself is not recorded yet. The two sandbox runs in phase 3 have not been executed here.
+
+## Judge setup
+
+Check the boundary first:
+
+```bash
+git log --oneline 645ba5ad8b3c41a3a8256fc7f8000187d347ed13..HEAD
+```
+
+Everything through `645ba5a` is the existing exchange. The live site https://p2p.oneziko.com/ is that product. The new work is this package plus the small Laravel routes it uses.
+
+### What you can check without a wallet
+
+From `packages/empiya-agent`, with Node 22 or newer:
+
+```bash
+npm install
+npm test
+```
+
+That does not call PawaPay and does not need a key. To talk to the server, point an MCP client at stdio:
+
+```json
+{
+  "mcpServers": {
+    "empiya": {
+      "command": "npm",
+      "args": ["start"],
+      "cwd": "packages/empiya-agent",
+      "env": {
+        "EMPIYA_AGENT_API_KEY": "local-demo-secret",
+        "EMPIYA_AGENT_KEYS_JSON": "[{\"id\":\"judge\",\"secret\":\"local-demo-secret\",\"scopes\":[\"read\",\"quote\",\"prepare_pay\",\"prepare_buy\",\"status\"],\"maxUsdtPerAction\":\"25\",\"maxUsdtPerDay\":\"50\",\"allowlist\":[\"+260763456789\"]}]"
+      }
+    }
+  }
+}
+```
+
+Leave `EMPIYA_API_BASE_URL` unset. Offers then come from the bundled Zambia fixture. Rates still come from the public price sources. `prepare_pay_with_usdt` and `request_buy` default to a dry run. A stored proposal (`dry_run: false`) stays in memory and has `moves_money: false`. An empty `allowlist` refuses every payout. This process has no wallet key and no operator key.
+
+### What needs the app
+
+Set both `EMPIYA_API_BASE_URL` (the Laravel origin) and `EMPIYA_AGENT_SERVICE_TOKEN` to the same value as the app’s `EMPIYA_AGENT_SERVICE_TOKEN`. The server then stores proposals in `agent_proposals` and can read pay and listing status. Run `php artisan migrate` so that table and its approval columns exist.
+
+The approval page is `GET /agent/proposals/{id}`, named on the proposal as `approval_url`. It requires a logged-in, verified user. The service token cannot open it. Pay approval signs `EmpiyaPayments.pay` in MetaMask on Sepolia, then calls the existing payout. Buy approval only sets `reserved_buyer`.
+
+PawaPay sandbox numbers for Zambia: MTN `260763456789`, Airtel `260973456789`, Zamtel `260953456700`. The example allowlist above is the MTN sandbox number.
+
+### Demo to record
+
+Not recorded yet. One continuous take is enough:
+
+1. `git log --oneline 645ba5a..HEAD`, so the new commits are visible.
+2. `npm test` in this package.
+3. `get_reference_rate` for ZMW, then `get_quote`, then `list_offers`.
+4. `prepare_pay_with_usdt` with `dry_run: true`. Show `moves_money: false`.
+5. The same tool with `dry_run: false`. Open `approval_url` while logged in with the paying wallet.
+6. Approve in MetaMask. Show the payout id, then `get_trade_status` for that pay.
+7. `request_buy` on an open Sell USDT offer, approve it, and show that the listing is only reserved for that buyer. The seller still has to reserve on-chain.
+
+Raise `EMPIYA_QUOTE_TTL_MS` above 60000 if the wallet step needs a longer quote. Approval is refused 10 minutes after `expires_at`.
 
 ### Stretch, only after the demos pass
 
@@ -89,7 +152,7 @@ npm test
 EMPIYA_API_BASE_URL=http://empiya-p2p-webapp.ddev.site npm start
 ```
 
-Without `EMPIYA_API_BASE_URL`, offer and market reads use the bundled Zambia fixture. Rates still come from the public price sources.
+Without `EMPIYA_API_BASE_URL`, offer and market reads use the bundled Zambia fixture. Rates still come from the public price sources. A proposal is stored in the app only when `EMPIYA_AGENT_SERVICE_TOKEN` is set as well. The [judge setup](#judge-setup) has the key JSON and the approval steps.
 
 MCP client entry (stdio):
 

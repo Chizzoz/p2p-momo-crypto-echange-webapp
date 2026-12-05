@@ -2,7 +2,7 @@
 
 **Event:** [ETHGlobal Agentic Markets](https://ethglobal.com/events/agenticmarkets) (3–10 December 2026, async)  
 **Track:** Continuity. This repository already exists and is public. The submission will be new work on top of it (Extend Open Source or Ship a Feature — named at submission).  
-**Status of this file:** **Baseline.** It records the product as it stood before any Agentic Markets changes. Section 7 is intentionally empty and will be filled in before submission with the work done during the event.
+**Status of this file:** Sections 1–6 are the **baseline**, the product as it stood before Agentic Markets. Section 7 lists the work done during the event, checked against `edcc4c8` on 5 December 2026. The demo video and the two sandbox runs are not recorded yet.
 
 **Repository:** [Chizzoz/p2p-momo-crypto-echange-webapp](https://github.com/Chizzoz/p2p-momo-crypto-echange-webapp)  
 **Companion contracts:** [Chizzoz/p2p-momo-crypto-exchange](https://github.com/Chizzoz/p2p-momo-crypto-exchange)  
@@ -130,35 +130,45 @@ Used as dependencies, not as hackathon work: Laravel, Jetstream, Inertia, React,
 
 - **Pre-existing (this entire repository through `645ba5a`):** the Laravel/Jetstream application, MetaMask login, all three product loops (Sell USDT, Sell MoMo, Pay with USDT), PawaPay wiring, operator settlement, fiat wallets, marketplace and dashboard, production deploy, tests and walkthrough tooling, and the Sepolia contracts it calls.
 - **Not claimed as invented here:** Laravel, Jetstream, MetaMask, PawaPay, or the smart-contract platform those loops sit on.
-- **Agentic Markets work:** none yet. Section 7 is the only place that will list it.
+- **Agentic Markets work:** section 7 only. The three MoMo loops, the operator, and the live site are not part of it.
 
-Please judge the event on what section 7 eventually records, checked against `git diff 645ba5a..HEAD`. Do not treat the live demo or the three MoMo loops as work done during Agentic Markets.
+Please judge the event on section 7, checked against `git diff 645ba5a..HEAD`. Do not treat the live demo or the three MoMo loops as work done during Agentic Markets.
 
 ---
 
 ## 7. Work during Agentic Markets
 
-**Empty on purpose.** This section will be updated after the hackathon changes land, and before submission.
-
-Until then: no feature, fix, or integration below this heading is claimed.
+This section is the list that counts. A later commit that only edits this file, or the agent README, is disclosure rather than a new feature. Confirm with `git log --oneline 645ba5a..HEAD`.
 
 ### Commits after the baseline
 
 | Commit | Date | What changed |
 | --- | --- | --- |
-| — | — | — |
+| `9718774` | 4 Dec 2026 | This disclosure, written as the baseline. Not product work. |
+| `faab900` | 4 Dec 2026 | Read-only agent interface. MCP tools for rates, quotes, offers, and recipient checks. Public `GET /api/agent/v1/offers`, `/markets`, and `/contracts`. |
+| `1fc35d4` | 5 Dec 2026 | Deploy fix. The image build skips compiling AVIF for `gd`, so it fits the Dokploy disk. Profile photos still use JPEG, PNG, and WebP. Not agent functionality. |
+| `bf8d181` | 5 Dec 2026 | Safety layer and prepare tools. A proposal is stored as `awaiting_approval` with `moves_money: false`. No mobile-money send and no signature. |
+| `edcc4c8` | 5 Dec 2026 | A logged-in wallet approves a stored proposal. Pay uses the existing payout. A buy only sets `reserved_buyer`. The agent service token cannot approve. |
 
 ### New functionality
 
-_None yet._
+- Package `@empiya/agent` (`packages/empiya-agent`). An MCP server an agent can call. It holds no wallet key and no operator key.
+- Reference rates and quotes. Two sources must agree within 150 bps. A stale or single source cannot be submitted as a trade. Quotes are reference prices, not an on-chain oracle.
+- `prepare_pay_with_usdt` and `request_buy`. Both return a proposal. Dry run is the default. Spending limits, a recipient allowlist, and idempotency are enforced before a proposal is stored.
+- `get_trade_status` for a proposal, a Pay with USDT transfer, or a Sell USDT listing. Phone numbers are masked.
+- Human approval at `/agent/proposals/{id}`. The person who approves is logged in. Pay approval signs the existing `EmpiyaPayments.pay` in the browser, then the app calls the existing payout. Buy approval uses the same checks as a normal buy request and only sets `reserved_buyer`.
 
 ### What changed in pre-existing flows
 
-_None yet._
+- `POST /trades/{transaction}/request-buy` now goes through `BuyRequestService`. The checks and the result are unchanged: the buyer must have a bound mobile-money profile, the wallet must match, the listing must be open, and the buyer cannot be the seller. It sets `reserved_buyer` only.
+- The Dockerfile sets `IPE_GD_WITHOUTAVIF=1` when installing PHP extensions. No payment, listing, or settlement behaviour changes.
+- EmpiyaP2P, EmpiyaPayments, the PawaPay client, and the operator signer are untouched.
 
 ### Demo of the new work
 
-_Not recorded yet._ The baseline demo remains https://p2p.oneziko.com/.
+Not recorded yet. The shot list is in [packages/empiya-agent/README.md](./packages/empiya-agent/README.md) under “Demo to record”. The two sandbox runs (pay a Zambian number in kwacha from USDT, and buy USDT with mobile money through release) have not been executed for this submission.
+
+The baseline demo remains https://p2p.oneziko.com/. That site is the pre-existing product.
 
 ---
 
