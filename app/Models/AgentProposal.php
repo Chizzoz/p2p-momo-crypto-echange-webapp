@@ -22,11 +22,16 @@ class AgentProposal extends Model
         'payload',
         'usdt_amount',
         'currency',
+        'approved_by_user_id',
+        'momo_transfer_id',
+        'transaction_id',
+        'approved_at',
     ];
 
     protected $casts = [
         'quote' => 'array',
         'payload' => 'array',
         'usdt_amount' => 'decimal:6',
+        'approved_at' => 'datetime',
     ];
 }

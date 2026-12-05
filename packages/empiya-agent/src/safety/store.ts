@@ -11,7 +11,7 @@ export type QuoteSnapshot = {
 export type AgentProposal = {
   id: string;
   kind: 'pay_with_usdt' | 'buy_usdt';
-  status: 'awaiting_approval';
+  status: 'awaiting_approval' | 'approving' | 'approved';
   dry_run: boolean;
   moves_money: false;
   approvable: boolean;
@@ -34,6 +34,9 @@ export type AgentProposal = {
   comparison: unknown;
   approval: string;
   created_at: string;
+  approval_url?: string;
+  momo_transfer_id?: number | null;
+  transaction_id?: number | null;
 };
 
 export type StoredProposal = {

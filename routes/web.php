@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AgentProposalReviewController;
 use App\Http\Controllers\BuyOrderController;
 use App\Http\Controllers\MarketplaceController;
 use App\Http\Controllers\PawaPayWebhookController;
@@ -89,6 +90,11 @@ Route::middleware([
         ->name('trades.start_deposit');
     Route::get('/momo-transfers/{transfer}', [TradeController::class, 'transferStatus'])
         ->name('momo_transfers.status');
+
+    Route::get('/agent/proposals/{proposal}', [AgentProposalReviewController::class, 'show'])
+        ->name('agent.proposals.review');
+    Route::post('/agent/proposals/{proposal}/approve', [AgentProposalReviewController::class, 'approve'])
+        ->name('agent.proposals.approve');
 
     Route::get('/pay/history', [PayRedeemController::class, 'history'])->name('pay.history');
     Route::post('/pay-redeem', [PayRedeemController::class, 'store'])->name('pay_redeem.store');
