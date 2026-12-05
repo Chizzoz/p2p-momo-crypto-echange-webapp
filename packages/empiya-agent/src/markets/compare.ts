@@ -2,6 +2,8 @@ import { absoluteBps, parseDecimal, signedBps } from '../decimal.ts';
 import type { ReferenceRate } from '../rates/types.ts';
 import type { OfferKind } from './types.ts';
 
+export const DEFAULT_MAX_DISTANCE_BPS = 300;
+
 export type Comparison = {
   kind: OfferKind;
   currency: string;
