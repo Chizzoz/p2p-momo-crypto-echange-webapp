@@ -1,10 +1,16 @@
 # Playwright video walkthroughs
 
-Records the three product services against the local DDEV app:
+The demo video is one file, 2 to 4 minutes, at least 720p, with no music. Every amount is in ZMW. `e2e/04-demo-video.spec.ts` records all five chapters in one 1280×720 take:
 
-1. **Sell USDT** — List USDT modal (escrow deposit path)  
-2. **Sell MoMo** — List MoMo modal on `/momo-offers`  
-3. **Pay with USDT** — `/pay` form → review  
+1. **Connect with MetaMask** — wallet prompt and the connected account.
+2. **List USDT** — listing modal and the ZMW unit price. The chain deposit is not sent.
+3. **List MoMo** — offer modal, ZMW amount, and the suggested USDT. The collect is not sent.
+4. **Pay with USDT** — ZMW amount to the Zambia sandbox MTN number `+260763456789`. The chain payment is not sent.
+5. **Assistant** — ask for the ZMW reference price and show the quote in the reply.
+
+The webm is written under `e2e-results/`. `e2e-videos/empiya-walkthrough.mp4` is the local file and is gitignored.
+
+Specs `01`–`03` still record List USDT, List MoMo, and Pay with USDT on their own. They mock the wallet and do not open the assistant. `npm run e2e:walkthrough` runs those three, and `npm run e2e:combine` joins them. Do not add a music track.
 
 Videos land in `e2e-results/**/*.webm`. After a successful run they are also copied to:
 
@@ -47,6 +53,8 @@ npx playwright show-report e2e-report
 
 ## Notes
 
-- A wallet mock supplies `eth_requestAccounts` / Sepolia `chainId` so UI can proceed without MetaMask.
-- On-chain `deposit` / `pay` / `depositAndReserve` are **not** fully executed in these videos; captions call out the live MetaMask steps.
-- MoMo MSISDNs use PawaPay Zambia sandbox COMPLETED numbers.
+- Specs `01`–`03` use a wallet mock (`eth_requestAccounts` and Sepolia `chainId`). `04-demo-video.spec.ts` signs the login with an in-page MetaMask provider.
+- On-chain `deposit` / `pay` / `depositAndReserve` are not sent in these videos.
+- Use Zambian Kwacha (ZMW) for tests. Keep the listing country and the pay currency on ZMW.
+- Use a Zambia sandbox mobile number from the [PawaPay test numbers](https://docs.pawapay.io/v2/docs/test_numbers#zambia): Airtel `+260973456789`, MTN `+260763456789`, Zamtel `+260953456700`. The walkthrough pay step uses the MTN number.
+- The demo file must stay between 2 and 4 minutes and at least 720p. `04-demo-video.spec.ts` records at 1280×720. Do not add a music track.
