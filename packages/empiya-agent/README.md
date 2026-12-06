@@ -39,6 +39,19 @@ Rate rules, covered by tests:
 - If USDT/USD is outside 0.95–1.05, no rate is returned.
 - Quotes disappear after `expires_at`. Restarting the process drops them. Persisting a quote on a trade is phase 2.
 
+Provider limits, checked 5 December 2026. A quote calls each leg once, so a demo is unlikely to hit these. The code does not send an API key.
+
+| Source | URL this package calls | Limit |
+| --- | --- | --- |
+| CoinGecko | `api.coingecko.com/api/v3/simple/price?ids=tether&vs_currencies=usd` | Keyless calls are about 5–15 per minute per IP, and that IP is shared with other keyless callers. A free Demo key is 100 calls per minute and 10,000 calls per month. Responses may be cached for 30–60 seconds. |
+| Coinbase | `api.coinbase.com/v2/prices/USDT-USD/spot` | A key or a logged-in user is limited to 10,000 requests per hour, then HTTP 429. This spot URL needs no key, and Coinbase does not publish a separate number for that keyless call. The 10-requests-per-second cap is the Exchange API on a different host. |
+| open.er-api | `open.er-api.com/v6/latest/USD` | One request an hour is never limited. The table changes once a day. Too many requests from one IP get HTTP 429 for 20 minutes. Responses may be cached for 1 hour. Attribution is required where the rate is shown. |
+| fawazahmed0 | `cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/usd.json` | No request quota for an ordinary fetch. jsDelivr does not cap normal request counts. The CDN may serve a cached copy of the daily file. |
+
+CoinGecko `vs_currencies=zmw` and Coinbase `USDT-ZMW` answered on 5 December 2026 (about 21.08 and 21.09). They are the same two hosts, so they use the CoinGecko and Coinbase rows above. This package still crosses USDT/USD with a USD/fiat table.
+
+A historical series is stored separately by `php artisan empiya:capture-reference-rates`, hourly, in `exchange_rates`. One row is one pair, one source, and one UTC hour. The composite USDT/fiat rate points at the leg rows it was crossed from. The job covers the 24 PawaPay countries as 18 currency codes, because XOF and XAF are shared and Zimbabwe uses USD. Live quotes from this package still fetch on demand and do not read that table.
+
 ### Phase 2 — done
 
 Safety layer and proposal tools. Nothing here sends mobile money or signs a transaction.

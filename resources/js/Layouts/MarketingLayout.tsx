@@ -124,6 +124,9 @@ export default function MarketingLayout({ title, children }: Props) {
                 <DropdownLink href={`${route('home')}#markets`}>
                   Markets
                 </DropdownLink>
+                <DropdownLink href={route('exchange-rates')}>
+                  Exchange rates
+                </DropdownLink>
               </Dropdown>
               <Link
                 href={route('listings')}
@@ -248,6 +251,7 @@ export default function MarketingLayout({ title, children }: Props) {
                 <Link href={`${route('home')}#use-cases`} onClick={() => setMobileOpen(false)}>Use cases</Link>
                 <Link href={`${route('home')}#how-it-works`} onClick={() => setMobileOpen(false)}>How it works</Link>
                 <Link href={`${route('home')}#markets`} onClick={() => setMobileOpen(false)}>Markets</Link>
+                <Link href={route('exchange-rates')} onClick={() => setMobileOpen(false)}>Exchange rates</Link>
                 <Link href={route('listings')} onClick={() => setMobileOpen(false)}>
                   USDT offers
                 </Link>
@@ -333,6 +337,7 @@ export default function MarketingLayout({ title, children }: Props) {
               <Link href={route('buy_orders.index')} className="hover:text-ink">MoMo offers</Link>
               <Link href={route('pay')} className="hover:text-ink">Pay with USDT</Link>
               <Link href={`${route('home')}#markets`} className="hover:text-ink">Markets</Link>
+              <Link href={route('exchange-rates')} className="hover:text-ink">Exchange rates</Link>
             </div>
           </div>
         </footer>

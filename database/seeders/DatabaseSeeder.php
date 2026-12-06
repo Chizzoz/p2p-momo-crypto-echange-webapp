@@ -18,6 +18,7 @@ class DatabaseSeeder extends Seeder
             CountrySeeder::class,
             PaymentMethodSeeder::class,
             TokenSeeder::class,
+            ExchangeRateSeeder::class,
         ]);
     }
 }

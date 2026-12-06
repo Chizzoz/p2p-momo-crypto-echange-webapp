@@ -67,6 +67,8 @@ Read-only market data for that server:
 
 Webhooks: `POST /webhooks/pawapay/deposits` and `/webhooks/pawapay/payouts` (plus scheduled status poller). Prefer `QUEUE_CONNECTION=database` (or redis) in production — `sync` can nest status jobs awkwardly.
 
+USDT reference rates for the PawaPay currencies are captured hourly into `exchange_rates` (`php artisan empiya:capture-reference-rates`). Each hour stores the USDT/USD prints, the USD/fiat prints, and the crossed USDT/fiat composite. The container runs `schedule:work` unless `START_SCHEDULER=false`.
+
 ## Local setup (DDEV)
 
 **Laravel 13 / PHP 8.3.** DDEV: PHP 8.3, nginx, MySQL 8.

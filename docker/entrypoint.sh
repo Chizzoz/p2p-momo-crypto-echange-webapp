@@ -38,6 +38,11 @@ echo "Setting storage permissions…"
 chown -R www-data:www-data /app/storage /app/bootstrap/cache
 chmod -R 775 /app/storage /app/bootstrap/cache
 
+if [ "${START_SCHEDULER:-true}" = "true" ]; then
+  echo "Starting scheduler…"
+  php artisan schedule:work --no-interaction &
+fi
+
 if [ "${QUEUE_CONNECTION:-sync}" != "sync" ] && [ "${START_QUEUE_WORKER:-true}" = "true" ]; then
   echo "Starting queue worker…"
   php artisan queue:work --sleep=3 --tries=3 --max-time=3600 &

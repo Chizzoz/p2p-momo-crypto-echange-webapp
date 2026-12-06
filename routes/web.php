@@ -12,6 +12,7 @@ use App\Http\Controllers\Web3\Web3AuthController;
 use App\Models\BuyOrder;
 use App\Models\Token;
 use App\Services\ListingCatalog;
+use App\Services\Rates\MarketRateBoard;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -20,7 +21,7 @@ Route::get('/health', function () {
     return response('ok', 200)->header('Content-Type', 'text/plain');
 })->name('health');
 
-Route::get('/', function (ListingCatalog $listings) {
+Route::get('/', function (ListingCatalog $listings, MarketRateBoard $rates) {
     $momoOffers = BuyOrder::query()
         ->with(['user:id,name,eth_address'])
         ->where('status', BuyOrder::STATUS_OPEN)
@@ -50,8 +51,15 @@ Route::get('/', function (ListingCatalog $listings) {
         'all_transactions' => $listings->open()->take(6)->values(),
         'momo_offers' => $momoOffers->values(),
         'tokens' => Token::all(),
+        'reference_rate_summary' => $rates->summary(),
     ]);
 })->name('home');
+
+Route::get('/exchange-rates', function (MarketRateBoard $rates) {
+    return Inertia::render('ExchangeRates', [
+        'reference_rates' => $rates->board(),
+    ]);
+})->name('exchange-rates');
 
 Route::get('/listings', [MarketplaceController::class, 'index'])->name('listings');
 
