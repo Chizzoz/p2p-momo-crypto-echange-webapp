@@ -26,6 +26,11 @@ class Kernel extends ConsoleKernel
                     \App\Jobs\CheckMomoTransferStatus::dispatch($id);
                 });
         })->everyMinute();
+
+        // Hourly USDT/fiat observations. The four upstream calls are shared.
+        $schedule->command('empiya:capture-reference-rates')
+            ->hourly()
+            ->withoutOverlapping();
     }
 
     /**

@@ -17,8 +17,8 @@ class Currency extends Model
      */
     protected $fillable = [
         'currency',
+        'code',
         'symbol',
-        'rate',
         'currency_slug',
     ];
 

@@ -6,6 +6,10 @@ import {
 } from './parse.ts';
 import type { RateSource } from './types.ts';
 
+// Provider quotas are recorded in packages/empiya-agent/README.md.
+// CoinGecko keyless is a few calls per minute. Coinbase caps a keyed user
+// at 10,000 requests per hour. open.er-api expects at most one call an hour.
+// The jsDelivr currency file has no request quota. None of these calls send a key.
 const COINGECKO_URL =
   'https://api.coingecko.com/api/v3/simple/price?ids=tether&vs_currencies=usd';
 const COINBASE_URL = 'https://api.coinbase.com/v2/prices/USDT-USD/spot';

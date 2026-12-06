@@ -19,6 +19,11 @@ function WelcomeContent() {
   const countries = (page.props.countries as CountryOption[]) || [];
   const paymentMethods =
     (page.props.payment_methods as PaymentMethodOption[]) || [];
+  const rateSummary = (page.props.reference_rate_summary as {
+    fetched_at: string | null;
+    count: number;
+    quotes: { pair: string; quote: string; quote_name: string; rate: string }[];
+  }) || { fetched_at: null, count: 0, quotes: [] };
 
   return (
     <>
@@ -218,6 +223,51 @@ function WelcomeContent() {
               countries={countries}
               paymentMethods={paymentMethods}
             />
+          </div>
+        </div>
+      </section>
+
+      <section className="border-t border-[var(--line)] bg-white/70 py-12">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-col gap-6 rounded-2xl border border-[var(--line)] bg-paper px-6 py-6 sm:px-8 lg:flex-row lg:items-center lg:justify-between">
+            <div className="max-w-sm">
+              <p className="font-display text-sm font-semibold uppercase tracking-[0.16em] text-emerald">
+                Exchange rates
+              </p>
+              <h2 className="mt-2 font-display text-2xl font-bold text-ink">
+                Reference prices
+              </h2>
+              <p className="mt-2 text-sm text-ink-muted">
+                {rateSummary.count > 0 && rateSummary.fetched_at
+                  ? `${rateSummary.count} USDT pairs, last fetched ${new Intl.DateTimeFormat('en-GB', {
+                      day: 'numeric',
+                      month: 'short',
+                      hour: '2-digit',
+                      minute: '2-digit',
+                      timeZone: 'UTC',
+                      timeZoneName: 'short',
+                    }).format(new Date(rateSummary.fetched_at))}.`
+                  : 'Local prices for 1 USDT appear after the first hourly capture.'}
+              </p>
+            </div>
+            {rateSummary.quotes.length > 0 && (
+              <dl className="grid flex-1 grid-cols-2 gap-4 sm:grid-cols-4">
+                {rateSummary.quotes.map(quote => (
+                  <div key={quote.pair}>
+                    <dt className="text-xs text-ink-muted">{quote.pair}</dt>
+                    <dd className="mt-1 font-display text-lg font-bold text-ink">
+                      {quote.rate}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            )}
+            <Link
+              href={route('exchange-rates')}
+              className="inline-flex shrink-0 items-center justify-center rounded-lg bg-emerald px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-deep"
+            >
+              See all rates
+            </Link>
           </div>
         </div>
       </section>
