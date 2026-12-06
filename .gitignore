@@ -26,6 +26,7 @@ yarn-error.log
 /docs
 
 # OS / editor junk
+.cursor/mcp.json
 .DS_Store
 .AppleDouble
 .LSOverride
