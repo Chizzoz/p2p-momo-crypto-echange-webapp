@@ -11,6 +11,7 @@ import DropdownLink from '@/Components/DropdownLink';
 import NavLink from '@/Components/NavLink';
 import ResponsiveNavLink from '@/Components/ResponsiveNavLink';
 import { Team } from '@/types';
+import AssistantDock from '@/Components/AssistantDock';
 import { useEnsProfile } from '@/Components/EnsAddress';
 import MetamaskButton from '@/Components/MetamaskButton';
 import axios from 'axios';
@@ -715,6 +716,7 @@ export default function AppLayout({
             <GenericModal dialogOpen={dialogOpen} setDialogOpen={setDialogOpen} dialogTitle={dialogTitle} dialogMessage={dialogMessage} />
             <CreateTransactionModal modalOpen={createTransactionModalOpen} setModalOpen={setCreateTransactionModalOpen} />
             <CreateMoMoOfferModal modalOpen={createMoMoOfferModalOpen} setModalOpen={setCreateMoMoOfferModalOpen} />
+            <AssistantDock />
         </div>
     );
 }

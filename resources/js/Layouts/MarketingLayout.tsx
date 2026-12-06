@@ -7,6 +7,7 @@ import DownloadMetamaskModal from '@/Components/DownloadMetamaskModal';
 import Dropdown from '@/Components/Dropdown';
 import DropdownLink from '@/Components/DropdownLink';
 import GenericModal from '@/Components/GenericModal';
+import AssistantDock from '@/Components/AssistantDock';
 import { useEnsProfile } from '@/Components/EnsAddress';
 import MetamaskButton from '@/Components/MetamaskButton';
 import {
@@ -385,6 +386,7 @@ export default function MarketingLayout({ title, children }: Props) {
           dialogTitle={dialog.title}
           dialogMessage={dialog.message}
         />
+        <AssistantDock />
       </div>
     </MarketingActionsContext.Provider>
   );

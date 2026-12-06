@@ -98,11 +98,23 @@ class HandleInertiaRequests extends Middleware
                     'issued' => $request->session()->pull('agent_api_key_issued'),
                 ];
             },
-            'assistant' => fn () => [
-                'enabled' => $request->user()
-                    ? UserLlmCredential::query()->where('user_id', $request->user()->id)->exists()
-                    : false,
-            ],
+            'assistant' => function () use ($request) {
+                $user = $request->user();
+                if (! $user) {
+                    return ['enabled' => false];
+                }
+
+                $credential = UserLlmCredential::query()->where('user_id', $user->id)->first();
+                if (! $credential) {
+                    return ['enabled' => false];
+                }
+
+                return [
+                    'enabled' => true,
+                    'provider_label' => LlmProviders::label($credential->provider),
+                    'model' => $credential->model,
+                ];
+            },
             'llm_access' => function () use ($request) {
                 $user = $request->user();
                 if (! $user || ! $request->routeIs('profile.show')) {

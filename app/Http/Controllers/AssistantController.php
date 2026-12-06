@@ -8,6 +8,7 @@ use App\Models\UserLlmCredential;
 use App\Services\Llm\AssistantChat;
 use App\Services\Llm\LlmProviders;
 use App\Services\Llm\LlmRequestException;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -30,7 +31,17 @@ class AssistantController extends Controller
         ]);
     }
 
-    public function store(Request $request, AssistantChat $chat): RedirectResponse
+    public function thread(Request $request): JsonResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+
+        return response()->json([
+            'messages' => $this->messages($user),
+        ]);
+    }
+
+    public function store(Request $request, AssistantChat $chat): RedirectResponse|JsonResponse
     {
         $data = $request->validate([
             'body' => ['required', 'string', 'max:2000'],
@@ -40,8 +51,16 @@ class AssistantController extends Controller
         $user = $request->user();
         $credential = UserLlmCredential::query()->where('user_id', $user->id)->first();
         if (! $credential) {
+            $message = 'Save a model key on your profile before using the assistant.';
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'message' => $message,
+                    'errors' => ['body' => [$message]],
+                ], 422);
+            }
+
             return back()->withErrors([
-                'body' => 'Save a model key on your profile before using the assistant.',
+                'body' => $message,
             ]);
         }
 
@@ -64,12 +83,24 @@ class AssistantController extends Controller
         ]);
         $this->trim($user);
 
+        if ($request->expectsJson()) {
+            return response()->json([
+                'messages' => $this->messages($user),
+            ]);
+        }
+
         return redirect()->route('assistant.show');
     }
 
-    public function destroy(Request $request): RedirectResponse
+    public function destroy(Request $request): RedirectResponse|JsonResponse
     {
         AssistantMessage::query()->where('user_id', $request->user()?->id)->delete();
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'messages' => [],
+            ]);
+        }
 
         return redirect()->route('assistant.show');
     }
