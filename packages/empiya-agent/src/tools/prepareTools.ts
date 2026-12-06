@@ -15,6 +15,8 @@ export type PrepareContext = {
   store: ProposalStore;
   /** Secret configured for this process. Never accepted as a tool argument. */
   agentSecret: string | undefined;
+  /** Resolves a mainnet ENS name. Absent when this process cannot reach mainnet. */
+  resolveEnsName?: (name: string) => Promise<string | null>;
   now?: () => Date;
   id?: () => string;
 };
@@ -89,9 +91,7 @@ export async function requestBuy(
   },
 ): Promise<ToolResult> {
   try {
-    if (!BUYER_ADDRESS.test(input.buyerAddress)) {
-      throw new Error('buyer_address must be a 0x wallet address.');
-    }
+    const buyerAddress = await canonicalBuyerAddress(context, input.buyerAddress);
     const quote = requireQuote(context, input.quoteId, 'buy_usdt');
     const offers = await context.markets.listOffers();
     const offer = offers.find(row => row.kind === 'sell_usdt' && row.id === input.offerId);
@@ -122,7 +122,7 @@ export async function requestBuy(
       kind: 'buy_usdt' as const,
       offer_id: offer.id,
       quote_id: quote.id,
-      buyer_address: input.buyerAddress.toLowerCase(),
+      buyer_address: buyerAddress,
       usdt_amount: offer.usdt_amount,
       unit_price: offer.unit_price,
       currency: offer.currency,
@@ -147,13 +147,25 @@ export async function requestBuy(
         blocked_reason: blocked[0] ?? null,
         recipient: null,
         offer_id: offer.id,
-        buyer_address: input.buyerAddress.toLowerCase(),
+        buyer_address: buyerAddress,
         comparison,
       }),
     });
   } catch (error) {
     return failure(error);
   }
+}
+
+async function canonicalBuyerAddress(context: PrepareContext, raw: string): Promise<string> {
+  const value = raw.trim();
+  if (BUYER_ADDRESS.test(value)) {
+    return value.toLowerCase();
+  }
+  const resolved = await context.resolveEnsName?.(value);
+  if (!resolved || !BUYER_ADDRESS.test(resolved)) {
+    throw new Error('buyer_address must be a 0x wallet address or a mainnet ENS name that resolves.');
+  }
+  return resolved.toLowerCase();
 }
 
 export async function getTradeStatus(

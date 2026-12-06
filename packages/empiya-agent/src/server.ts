@@ -96,6 +96,7 @@ const prepare = {
   safety,
   store,
   agentSecret: process.env.EMPIYA_AGENT_API_KEY,
+  resolveEnsName: remote ? (name: string) => remote.resolveEns(name) : undefined,
   remoteStatus: serviceToken && remote
     ? (subject: 'pay' | 'listing', id: string) => remote.tradeStatus(subject, id)
     : undefined,
@@ -286,7 +287,7 @@ server.registerTool(
   'request_buy',
   {
     description:
-      'Prepare a request to buy an open Sell USDT offer at a quoted rate. The offer must sit inside 300 bps of that quote. Dry-run by default. This tool does not reserve the listing or take mobile money.',
+      'Prepare a request to buy an open Sell USDT offer at a quoted rate. The offer must sit inside 300 bps of that quote. buyer_address may be a 0x address or a mainnet ENS name; a name is resolved before the proposal is stored. Dry-run by default. This tool does not reserve the listing or take mobile money.',
     inputSchema: {
       offer_id: z.string(),
       quote_id: z.string(),

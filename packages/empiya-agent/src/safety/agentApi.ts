@@ -59,6 +59,17 @@ export class AgentApi implements ProposalStore {
     return response.json();
   }
 
+  async resolveEns(name: string): Promise<string | null> {
+    const response = await this.request(`/api/agent/v1/ens?name=${encodeURIComponent(name)}`, {
+      method: 'GET',
+    });
+    if (!response.ok) {
+      return null;
+    }
+    const body = (await response.json().catch(() => ({}))) as { address?: unknown };
+    return typeof body.address === 'string' ? body.address : null;
+  }
+
   async tradeStatus(subject: 'pay' | 'listing', id: string): Promise<unknown> {
     const path = subject === 'pay' ? `/api/agent/v1/trades/pay/${id}` : `/api/agent/v1/trades/listings/${id}`;
     const response = await this.request(path, { method: 'GET' });

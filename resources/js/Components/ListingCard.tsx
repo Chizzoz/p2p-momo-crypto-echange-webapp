@@ -6,6 +6,7 @@ import useRoute from '@/Hooks/useRoute';
 import useTypedPage from '@/Hooks/useTypedPage';
 import { useOptionalMarketingActions } from '@/Contexts/MarketingActions';
 import ExplorerTxLink from '@/Components/ExplorerTxLink';
+import { useEnsProfile } from '@/Components/EnsAddress';
 import WaitingIndicator from '@/Components/WaitingIndicator';
 import {
   clearAuthIntent,
@@ -18,6 +19,7 @@ import {
   getBrowserProvider,
   getEmpiyaP2P,
 } from '@/lib/contracts';
+import { shortenAddress } from '@/lib/ens';
 import { formatUsdtAmount } from '@/lib/units';
 
 declare let window: any;
@@ -91,6 +93,8 @@ export default function ListingCard(props: Props) {
   const marketing = useOptionalMarketingActions();
   const transactionObj = resolveListing(props);
   const svgString = toSvg(transactionObj.eth_address || 'e-Mpiya P2P', 56);
+  const ens = useEnsProfile(transactionObj.eth_address);
+  const [avatarFailed, setAvatarFailed] = useState(false);
   const total =
     Number(transactionObj.price || 0) * Number(transactionObj.amount || 0);
   const listingId = transactionObj.listing_id;
@@ -734,19 +738,24 @@ export default function ListingCard(props: Props) {
     >
       <div className="flex items-center gap-3 border-b border-[var(--line)] px-5 py-4">
         <img
-          src={`data:image/svg+xml;utf8,${encodeURIComponent(svgString)}`}
+          src={
+            ens.avatar && !avatarFailed
+              ? ens.avatar
+              : `data:image/svg+xml;utf8,${encodeURIComponent(svgString)}`
+          }
           alt=""
-          className="h-12 w-12 shrink-0 rounded-xl bg-sand"
+          className="h-12 w-12 shrink-0 rounded-xl bg-sand object-cover"
+          onError={() => setAvatarFailed(true)}
         />
         <div className="min-w-0">
           <p className="truncate font-semibold text-ink">
             {transactionObj.name || 'Seller'}
           </p>
           <p
-            className="truncate font-mono text-xs text-ink-muted"
+            className={`truncate text-xs text-ink-muted ${ens.name ? '' : 'font-mono'}`}
             title={transactionObj.eth_address || undefined}
           >
-            {shortenHex(transactionObj.eth_address)}
+            {ens.name || shortenAddress(transactionObj.eth_address)}
           </p>
         </div>
       </div>

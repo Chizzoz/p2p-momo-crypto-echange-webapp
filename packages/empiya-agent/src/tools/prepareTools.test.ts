@@ -95,6 +95,22 @@ describe('prepare tools', () => {
     assert.equal((await store.find(proposal.id))?.id, proposal.id);
   });
 
+  it('resolves a mainnet ENS name before storing the buyer address', async () => {
+    const { context: tools } = context(quote('buy_usdt'));
+    tools.resolveEnsName = async name => (name === 'alice.eth' ? '0x0000000000000000000000000000000000000002' : null);
+    const result = await requestBuy(tools, {
+      offerId: 'fixture-usdt-1',
+      quoteId: 'quote-1',
+      buyerAddress: 'alice.eth',
+      idempotencyKey: 'buy-ens',
+      dryRun: true,
+    });
+    assert.equal(result.ok, true);
+    if (result.ok) {
+      assert.equal((result.data as { buyer_address?: string }).buyer_address, '0x0000000000000000000000000000000000000002');
+    }
+  });
+
   it('refuses to submit a degraded quote', async () => {
     const { context: tools } = context(quote('pay_with_usdt', { validated: false, degraded: true }));
     const result = await preparePayWithUsdt(tools, {

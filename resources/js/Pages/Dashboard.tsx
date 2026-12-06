@@ -3,6 +3,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import axios from 'axios';
 import AppLayout from '@/Layouts/AppLayout';
 import ExplorerTxLink from '@/Components/ExplorerTxLink';
+import EnsAddress from '@/Components/EnsAddress';
 import ListingCard from '@/Components/ListingCard';
 import useRoute from '@/Hooks/useRoute';
 import useTypedPage from '@/Hooks/useTypedPage';
@@ -21,11 +22,6 @@ const STATUS_LABEL: Record<number, string> = {
   2: 'Complete',
   3: 'Cancelled',
 };
-
-function shortAddr(value?: string | null) {
-  if (!value) return '—';
-  return `${value.slice(0, 6)}…${value.slice(-4)}`;
-}
 
 function StatusPill({ status }: { status: number }) {
   const label = STATUS_LABEL[status] || 'Unknown';
@@ -313,7 +309,11 @@ export default function Dashboard() {
                   {walletUsdt}
                 </p>
                 <p className="mt-2 truncate text-xs text-ink-muted">
-                  {walletAddress || 'Not connected'}
+                  {walletAddress ? (
+                    <EnsAddress address={walletAddress} />
+                  ) : (
+                    'Not connected'
+                  )}
                 </p>
                 {balanceError && (
                   <p className="mt-2 text-xs text-ink-muted">{balanceError}</p>
@@ -728,7 +728,7 @@ export default function Dashboard() {
                             <td className="px-6 py-4 text-ink">
                               <div>{row.name || 'Seller'}</div>
                               <div className="text-xs text-ink-muted">
-                                {shortAddr(row.eth_address)}
+                                <EnsAddress address={row.eth_address} />
                               </div>
                             </td>
                             <td className="px-6 py-4">

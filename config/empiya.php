@@ -9,6 +9,11 @@ return [
 
     'explorer_url' => env('EMPIYA_EXPLORER_URL', 'https://sepolia.etherscan.io'),
 
+    // ENS names people already own live on Ethereum mainnet, not on the Sepolia registry.
+    'mainnet_rpc_url' => env('EMPIYA_MAINNET_RPC_URL', env('VITE_ALCHEMY_API_KEY')
+        ? 'https://eth-mainnet.g.alchemy.com/v2/'.env('VITE_ALCHEMY_API_KEY')
+        : 'https://ethereum-rpc.publicnode.com'),
+
     'operator_private_key' => env('EMPIYA_OPERATOR_PRIVATE_KEY'),
 
     'p2p_address' => env('EMPIYA_P2P_ADDRESS', env('VITE_EMPIYA_P2P_ADDRESS')),

@@ -3,6 +3,7 @@ import axios from 'axios';
 import { ethers } from 'ethers';
 import React, { useEffect, useRef, useState } from 'react';
 import ExplorerTxLink from '@/Components/ExplorerTxLink';
+import EnsAddress from '@/Components/EnsAddress';
 import WaitingIndicator from '@/Components/WaitingIndicator';
 import useRoute from '@/Hooks/useRoute';
 import AppLayout from '@/Layouts/AppLayout';
@@ -342,7 +343,16 @@ export default function AgentProposal({ proposal, canApprove, rejection }: Props
                 ) : (
                   <>
                     <Row label="Offer" value={current.offer_id || '—'} />
-                    <Row label="Buyer" value={current.buyer_address || '—'} />
+                    <Row
+                      label="Buyer"
+                      value={
+                        current.buyer_address ? (
+                          <EnsAddress address={current.buyer_address} />
+                        ) : (
+                          '—'
+                        )
+                      }
+                    />
                   </>
                 )}
               </dl>
@@ -432,7 +442,7 @@ function buttonLabel(kind: string, busy: boolean): string {
   return 'Approve buy request';
 }
 
-function Row({ label, value }: { label: string; value: string }) {
+function Row({ label, value }: { label: string; value: React.ReactNode }) {
   return (
     <div className="flex justify-between gap-3">
       <dt className="text-ink-muted">{label}</dt>
