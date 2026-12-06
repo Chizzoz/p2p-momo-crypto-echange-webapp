@@ -10,6 +10,7 @@ import { defaultRateSources } from './rates/httpSources.ts';
 import { QuoteService } from './rates/quotes.ts';
 import { AgentApi } from './safety/agentApi.ts';
 import { loadAgentKeys, SafetyGate } from './safety/gate.ts';
+import { fetchWhoami } from './safety/remoteKey.ts';
 import { MemoryProposalStore, type ProposalStore } from './safety/store.ts';
 import { getTradeStatus, preparePayWithUsdt, requestBuy } from './tools/prepareTools.ts';
 import { suggestListPriceTool } from './tools/pricing.ts';
@@ -79,20 +80,26 @@ const quotes = new QuoteService(rates, {
 });
 const markets = marketsFromEnv();
 const context = { rates, quotes, markets };
-const safety = new SafetyGate(loadAgentKeys(process.env.EMPIYA_AGENT_KEYS_JSON));
-const serviceToken = process.env.EMPIYA_AGENT_SERVICE_TOKEN?.trim();
+const configuredKeys = loadAgentKeys(process.env.EMPIYA_AGENT_KEYS_JSON);
+const apiKey = process.env.EMPIYA_AGENT_API_KEY?.trim();
 const apiBaseUrl = process.env.EMPIYA_API_BASE_URL?.trim();
-const remote = apiBaseUrl && serviceToken ? new AgentApi(apiBaseUrl, serviceToken) : null;
+const serviceToken = process.env.EMPIYA_AGENT_SERVICE_TOKEN?.trim();
+const userKey = configuredKeys.length === 0 && apiKey && apiBaseUrl
+  ? await fetchWhoami(apiBaseUrl, apiKey)
+  : null;
+const safety = new SafetyGate(userKey ? [userKey] : configuredKeys);
+const remoteToken = serviceToken || (userKey ? apiKey : undefined);
+const remote = apiBaseUrl && remoteToken ? new AgentApi(apiBaseUrl, remoteToken) : null;
 const store: ProposalStore = remote ?? new MemoryProposalStore();
 const prepare = {
   ...context,
   safety,
   store,
   agentSecret: process.env.EMPIYA_AGENT_API_KEY,
-  remoteStatus: remote
+  remoteStatus: serviceToken && remote
     ? (subject: 'pay' | 'listing', id: string) => remote.tradeStatus(subject, id)
     : undefined,
-  remoteWatch: remote ? () => remote.stuckSettlements() : undefined,
+  remoteWatch: serviceToken && remote ? () => remote.stuckSettlements() : undefined,
 };
 
 const server = new McpServer({
@@ -213,6 +220,40 @@ server.registerTool(
         spreadBps: spread_bps,
       }),
     ),
+);
+
+server.registerTool(
+  'prepare_listing',
+  {
+    description:
+      'Prepare a Sell MoMo or Sell USDT listing for the profile that owns this agent key. Returns approval_url. Does not collect mobile money or deposit USDT. Requires EMPIYA_API_BASE_URL and a user agent key. A service token cannot prepare a listing.',
+    inputSchema: {
+      kind: z.enum(['sell_momo', 'sell_usdt']),
+      fiat_amount: z.string().optional(),
+      usdt_amount: z.string().optional(),
+      unit_price: z.string().optional(),
+    },
+    annotations: proposalAnnotations,
+  },
+  async (input) => {
+    if (!remote) {
+      return asCallResult({
+        ok: false,
+        code: 'unavailable',
+        error: 'Set EMPIYA_API_BASE_URL and a user agent key before preparing a listing.',
+      });
+    }
+    try {
+      const data = await remote.prepareListing(input);
+      return asCallResult({ ok: true, data });
+    } catch (error) {
+      return asCallResult({
+        ok: false,
+        code: 'rejected',
+        error: error instanceof Error ? error.message : 'Could not prepare the listing.',
+      });
+    }
+  },
 );
 
 server.registerTool(

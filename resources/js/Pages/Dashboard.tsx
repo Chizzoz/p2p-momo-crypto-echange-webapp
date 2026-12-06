@@ -2,6 +2,7 @@ import { Link, router } from '@inertiajs/react';
 import React, { useEffect, useMemo, useState } from 'react';
 import axios from 'axios';
 import AppLayout from '@/Layouts/AppLayout';
+import ExplorerTxLink from '@/Components/ExplorerTxLink';
 import ListingCard from '@/Components/ListingCard';
 import useRoute from '@/Hooks/useRoute';
 import useTypedPage from '@/Hooks/useTypedPage';
@@ -555,6 +556,7 @@ export default function Dashboard() {
                             {row.settled ? ' · settled' : ''}
                             {row.chain_refunded ? ' · refunded' : ''}
                           </p>
+                          <ExplorerTxLink hash={row.chain_tx_hash} />
                         </div>
                         <div className="flex items-center gap-2">
                           <span
@@ -730,7 +732,10 @@ export default function Dashboard() {
                               </div>
                             </td>
                             <td className="px-6 py-4">
-                              <StatusPill status={Number(row.status)} />
+                              <div className="flex flex-col items-start gap-1">
+                                <StatusPill status={Number(row.status)} />
+                                <ExplorerTxLink hash={row.chain_tx_hash} />
+                              </div>
                             </td>
                           </tr>
                         );

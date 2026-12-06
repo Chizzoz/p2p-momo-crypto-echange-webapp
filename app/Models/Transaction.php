@@ -23,6 +23,7 @@ class Transaction extends Model
         'recipient',
         'reserved_buyer',
         'reservation_id',
+        'chain_tx_hash',
         'momo_deposit_id',
         'momo_payout_id',
         'buy_order_id',

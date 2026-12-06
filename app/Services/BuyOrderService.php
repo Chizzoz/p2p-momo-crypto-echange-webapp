@@ -269,7 +269,7 @@ class BuyOrderService
     /**
      * Record on-chain depositAndReserve fill and settle (release + credit filler).
      *
-     * @param  array{transaction_key:int|string,transaction_number:string,reservation_id:string|int,depositor:string,amount?:string}  $onchain
+     * @param  array{transaction_key:int|string,transaction_number:string,reservation_id:string|int,depositor:string,amount?:string,tx_hash?:string}  $onchain
      */
     public function recordFill(BuyOrder $order, User $filler, array $onchain): BuyOrder
     {
@@ -313,6 +313,9 @@ class BuyOrderService
             $tx->recipient = $onchain['depositor'];
             $tx->reserved_buyer = $locked->buyer_address;
             $tx->reservation_id = (string) $onchain['reservation_id'];
+            $tx->chain_tx_hash = ChainExplorer::normalizeHash(
+                isset($onchain['tx_hash']) ? (string) $onchain['tx_hash'] : null,
+            );
             $tx->buy_order_id = $locked->id;
             $tx->save();
 
@@ -365,13 +368,20 @@ class BuyOrderService
         }
 
         try {
-            $this->operator->releaseToBuyer(
+            $result = $this->operator->releaseToBuyer(
                 (string) $tx->recipient,
                 (int) $tx->transaction_key,
                 (string) $tx->transaction_number,
                 (string) $tx->reserved_buyer,
                 (string) $tx->reservation_id,
             );
+            $releaseHash = ChainExplorer::normalizeHash(
+                is_string($result['hash'] ?? null) ? $result['hash'] : null,
+            );
+            if ($releaseHash) {
+                $tx->chain_tx_hash = $releaseHash;
+                $tx->save();
+            }
         } catch (\Throwable $e) {
             Log::error('Failed to releaseToBuyer for Sell MoMo fill', [
                 'buy_order_id' => $order->id,

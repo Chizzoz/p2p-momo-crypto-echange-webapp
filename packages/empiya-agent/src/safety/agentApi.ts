@@ -34,6 +34,23 @@ export class AgentApi implements ProposalStore {
     return body.proposal;
   }
 
+  async prepareListing(input: {
+    kind: 'sell_momo' | 'sell_usdt';
+    fiat_amount?: string;
+    usdt_amount?: string;
+    unit_price?: string;
+  }): Promise<unknown> {
+    const response = await this.request('/api/agent/v1/listing-proposals', {
+      method: 'POST',
+      body: JSON.stringify(input),
+    });
+    const body = (await response.json().catch(() => ({}))) as { message?: string };
+    if (!response.ok) {
+      throw new Error(body.message || `POST /api/agent/v1/listing-proposals returned ${response.status}`);
+    }
+    return body;
+  }
+
   async stuckSettlements(): Promise<unknown> {
     const response = await this.request('/api/agent/v1/settlements/stuck', { method: 'GET' });
     if (!response.ok) {

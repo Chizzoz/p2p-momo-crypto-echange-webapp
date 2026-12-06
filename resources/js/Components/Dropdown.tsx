@@ -33,8 +33,10 @@ export default function Dropdown({
   })();
 
   return (
-    <div className="relative">
-      <div onClick={() => setOpen(!open)}>{renderTrigger()}</div>
+    <div className="relative inline-flex">
+      <div className="inline-flex" onClick={() => setOpen(!open)}>
+        {renderTrigger()}
+      </div>
 
       {/* <!-- Full Screen Dropdown Overlay --> */}
       <div

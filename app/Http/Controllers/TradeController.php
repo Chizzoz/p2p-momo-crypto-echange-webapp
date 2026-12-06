@@ -6,6 +6,7 @@ use App\Models\MomoTransfer;
 use App\Models\Transaction;
 use App\Models\User;
 use App\Services\BuyRequestService;
+use App\Services\ChainExplorer;
 use App\Services\EmpiyaOperatorService;
 use App\Services\MomoSettlementService;
 use Illuminate\Http\JsonResponse;
@@ -227,11 +228,16 @@ class TradeController extends Controller
             ], 422);
         }
 
-        $transaction->update([
+        $update = [
             'reserved_buyer' => $data['buyer'],
             'reservation_id' => (string) $data['reservation_id'],
             'status' => 1, // Processing — reserved on-chain
-        ]);
+        ];
+        $hash = ChainExplorer::normalizeHash($data['reserve_tx_hash'] ?? null);
+        if ($hash) {
+            $update['chain_tx_hash'] = $hash;
+        }
+        $transaction->update($update);
 
         return response()->json([
             'transaction' => $transaction->fresh(),

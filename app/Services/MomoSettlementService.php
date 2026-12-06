@@ -164,6 +164,7 @@ class MomoSettlementService
         string $provider,
         string $currency = 'ZMW',
         string $fiatAmount = '0',
+        ?string $txHash = null,
     ): MomoTransfer {
         $currency = strtoupper($currency);
         $fiatAmount = $this->wallet->normalizeAmountForProvider($fiatAmount, $provider, $currency);
@@ -182,6 +183,7 @@ class MomoSettlementService
             'payment_id' => $paymentId,
             'metadata' => [
                 'usdt_amount' => $amountUsdt,
+                'pay_tx_hash' => ChainExplorer::normalizeHash($txHash),
             ],
         ]);
 
@@ -390,7 +392,7 @@ class MomoSettlementService
             return;
         }
 
-        $this->operator->releaseToBuyer(
+        $result = $this->operator->releaseToBuyer(
             (string) $transfer->depositor_address,
             (int) $transfer->onchain_transaction_key,
             (string) $transfer->onchain_transaction_number,
@@ -398,11 +400,19 @@ class MomoSettlementService
             (string) $transfer->reservation_id,
         );
 
+        $hash = $this->chainHash($result);
         $meta['released'] = true;
+        if ($hash) {
+            $meta['chain_tx_hash'] = $hash;
+        }
         $transfer->metadata = $meta;
         $transfer->save();
 
-        $transaction->update(['status' => 2]); // Complete / Sold
+        $update = ['status' => 2]; // Complete / Sold
+        if ($hash) {
+            $update['chain_tx_hash'] = $hash;
+        }
+        $transaction->update($update);
 
         // Credit seller ZMW wallet — they withdraw to MoMo manually later.
         $this->creditSellerWallet($transaction, $transfer);
@@ -565,8 +575,12 @@ class MomoSettlementService
             return;
         }
 
-        $this->operator->settlePayment($transfer->payment_id);
+        $result = $this->operator->settlePayment($transfer->payment_id);
+        $hash = $this->chainHash($result);
         $meta['settled'] = true;
+        if ($hash) {
+            $meta['chain_tx_hash'] = $hash;
+        }
         $transfer->metadata = $meta;
         $transfer->save();
     }
@@ -589,13 +603,18 @@ class MomoSettlementService
             $meta = $transfer->metadata ?? [];
             if (empty($meta['refunded']) && $transfer->depositor_address && $transfer->reservation_id) {
                 try {
-                    $this->operator->refundSeller(
+                    $result = $this->operator->refundSeller(
                         (string) $transfer->depositor_address,
                         (int) $transfer->onchain_transaction_key,
                         (string) $transfer->onchain_transaction_number,
                         (string) $transfer->reservation_id,
                     );
+                    $hash = $this->chainHash($result);
                     $meta['refunded'] = true;
+                    if ($hash) {
+                        $meta['chain_tx_hash'] = $hash;
+                        $transfer->transaction?->update(['chain_tx_hash' => $hash]);
+                    }
                     $transfer->metadata = $meta;
                     $transfer->save();
                 } catch (\Throwable $e) {
@@ -613,8 +632,12 @@ class MomoSettlementService
             $meta = $transfer->metadata ?? [];
             if (empty($meta['chain_refunded'])) {
                 try {
-                    $this->operator->refundPayment($transfer->payment_id);
+                    $result = $this->operator->refundPayment($transfer->payment_id);
+                    $hash = $this->chainHash($result);
                     $meta['chain_refunded'] = true;
+                    if ($hash) {
+                        $meta['chain_tx_hash'] = $hash;
+                    }
                     $transfer->metadata = $meta;
                     $transfer->save();
                 } catch (\Throwable $e) {
@@ -786,10 +809,25 @@ class MomoSettlementService
             'provider' => $transfer->provider,
             'settled' => ! empty($meta['settled']),
             'chain_refunded' => ! empty($meta['chain_refunded']),
+            'chain_tx_hash' => ChainExplorer::normalizeHash(
+                is_string($meta['chain_tx_hash'] ?? null) ? $meta['chain_tx_hash'] : null,
+            ) ?? ChainExplorer::normalizeHash(
+                is_string($meta['pay_tx_hash'] ?? null) ? $meta['pay_tx_hash'] : null,
+            ),
             'failure_message' => $meta['failure_message'] ?? $meta['failure_code'] ?? null,
             'created_at' => $transfer->created_at?->toIso8601String(),
             'updated_at' => $transfer->updated_at?->toIso8601String(),
         ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $result
+     */
+    protected function chainHash(array $result): ?string
+    {
+        $hash = $result['hash'] ?? null;
+
+        return ChainExplorer::normalizeHash(is_string($hash) ? $hash : null);
     }
 
     /**

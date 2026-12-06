@@ -371,6 +371,7 @@ export default function CreateTransactionModal({
         amount: Number(form.data.amount),
         status: Number(last.status ?? 0),
         recipient: String(last.recipient || sellerAddress),
+        tx_hash: receipt.transactionHash,
         momo_payment: form.data.momo_payment,
         token_id: tokenId,
         price,

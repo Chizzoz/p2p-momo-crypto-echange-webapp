@@ -53,6 +53,28 @@ class ProposalApprovalRulesTest extends TestCase
         );
     }
 
+    public function test_a_listing_proposal_requires_the_profile_wallet(): void
+    {
+        $payload = $this->proposal('sell_momo', [
+            'wallet_address' => '0x0000000000000000000000000000000000000001',
+        ]);
+
+        $this->assertNull(ProposalApprovalRules::rejection(
+            $payload,
+            '0x0000000000000000000000000000000000000001',
+            new DateTimeImmutable('2026-12-05T12:00:30Z'),
+        ));
+
+        $this->assertSame(
+            'Connect the wallet on your profile before approving this listing.',
+            ProposalApprovalRules::rejection(
+                $payload,
+                '0x0000000000000000000000000000000000000002',
+                new DateTimeImmutable('2026-12-05T12:00:30Z'),
+            ),
+        );
+    }
+
     public function test_a_proposal_cannot_approve_itself_into_a_payment(): void
     {
         $payload = $this->proposal('pay_with_usdt');

@@ -1,6 +1,7 @@
 import { Link, router } from '@inertiajs/react';
 import React, { useEffect, useMemo, useState } from 'react';
 import axios from 'axios';
+import ExplorerTxLink from '@/Components/ExplorerTxLink';
 import WaitingIndicator from '@/Components/WaitingIndicator';
 import MarketingLayout from '@/Layouts/MarketingLayout';
 import useRoute from '@/Hooks/useRoute';
@@ -83,6 +84,8 @@ export default function PayRedeemHistory() {
         provider: transfer?.provider ?? null,
         settled: Boolean(metaPayload.settled),
         chain_refunded: Boolean(metaPayload.chain_refunded),
+        chain_tx_hash:
+          metaPayload.chain_tx_hash || metaPayload.pay_tx_hash || null,
         failure_message:
           metaPayload.failure_message || metaPayload.failure_code || null,
         created_at: transfer?.created_at ?? null,
@@ -260,6 +263,7 @@ export default function PayRedeemHistory() {
                         Chain refund attempted
                       </span>
                     ) : null}
+                    <ExplorerTxLink hash={row.chain_tx_hash} />
                     {row.failure_message ? (
                       <span className="text-red-700">{row.failure_message}</span>
                     ) : null}

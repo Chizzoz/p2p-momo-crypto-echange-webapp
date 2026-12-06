@@ -9,6 +9,7 @@ export type PayRedeemRow = {
   provider?: string | null;
   settled?: boolean;
   chain_refunded?: boolean;
+  chain_tx_hash?: string | null;
   failure_message?: string | null;
   created_at?: string | null;
   updated_at?: string | null;

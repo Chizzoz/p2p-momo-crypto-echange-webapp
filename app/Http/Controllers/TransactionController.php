@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\PaymentMethod;
+use App\Services\ChainExplorer;
 use App\Models\Transaction;
 use App\Models\TransactionPaymentMethod;
 use App\Models\TransactionToken;
@@ -56,6 +57,7 @@ class TransactionController extends Controller
                 'amount' => 'required|numeric',
                 'status' => 'nullable|numeric',
                 'recipient' => 'nullable|string',
+                'tx_hash' => 'nullable|string|regex:/^0x[0-9a-fA-F]{64}$/',
             ]
         );
 
@@ -81,6 +83,7 @@ class TransactionController extends Controller
         $transaction->amount = $request->amount;
         $transaction->status = $request->input('status', 0);
         $transaction->recipient = $request->recipient;
+        $transaction->chain_tx_hash = ChainExplorer::normalizeHash($request->input('tx_hash'));
         $transaction->save();
 
         if ($request->filled('momo_payment')) {

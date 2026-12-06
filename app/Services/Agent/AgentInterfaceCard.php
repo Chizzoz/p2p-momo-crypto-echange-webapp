@@ -29,6 +29,7 @@ final class AgentInterfaceCard
                 'compare_offer_to_market',
                 'validate_recipient',
                 'suggest_list_price',
+                'prepare_listing',
                 'prepare_pay_with_usdt',
                 'request_buy',
                 'get_trade_status',

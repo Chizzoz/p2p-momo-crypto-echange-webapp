@@ -5,6 +5,7 @@ import axios from 'axios';
 import useRoute from '@/Hooks/useRoute';
 import useTypedPage from '@/Hooks/useTypedPage';
 import { useOptionalMarketingActions } from '@/Contexts/MarketingActions';
+import ExplorerTxLink from '@/Components/ExplorerTxLink';
 import WaitingIndicator from '@/Components/WaitingIndicator';
 import {
   clearAuthIntent,
@@ -368,6 +369,13 @@ export default function ListingCard(props: Props) {
     cardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   }, [user, listingId, showBuy]);
 
+  useEffect(() => {
+    if (!listingId || window.location.hash !== `#listing-${listingId}`) {
+      return;
+    }
+    cardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }, [listingId]);
+
   async function requestBuy() {
     if (!user) {
       if (!listingId) {
@@ -716,8 +724,10 @@ export default function ListingCard(props: Props) {
   return (
     <article
       ref={cardRef}
-      className={`flex h-full flex-col overflow-hidden rounded-2xl border bg-white shadow-soft ${
-        awaitingContinue
+      id={listingId ? `listing-${listingId}` : undefined}
+      className={`flex h-full scroll-mt-28 flex-col overflow-hidden rounded-2xl border bg-white shadow-soft ${
+        awaitingContinue ||
+        (listingId && window.location.hash === `#listing-${listingId}`)
           ? 'border-emerald ring-2 ring-emerald/30'
           : 'border-[var(--line)]'
       }`}
@@ -847,6 +857,7 @@ export default function ListingCard(props: Props) {
             Sold
           </span>
         )}
+        <ExplorerTxLink hash={transactionObj.chain_tx_hash} />
         {heldByOtherBuyer && (isOpen || isProcessing) && (
           <span className="rounded-lg bg-sand px-3 py-2 text-xs font-semibold text-ink-muted">
             Reserved for another buyer

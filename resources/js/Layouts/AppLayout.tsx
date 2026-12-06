@@ -204,6 +204,51 @@ export default function AppLayout({
                                         Pay with USDT
                                     </NavLink>
                                 </div>
+
+                                <div className="hidden space-x-8 sm:-my-px sm:ml-10 sm:flex">
+                                    <Dropdown
+                                        align="left"
+                                        width="48"
+                                        renderTrigger={() => {
+                                            const active =
+                                                route().current('assistant.show') ||
+                                                route().current('agent.proposals.*');
+
+                                            return (
+                                                <button
+                                                    type="button"
+                                                    className={`inline-flex items-center gap-1 border-b-2 px-1 pt-1 text-sm font-medium leading-5 transition focus:outline-none ${
+                                                        active
+                                                            ? 'border-indigo-400 text-gray-900 focus:border-indigo-700'
+                                                            : 'border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700 focus:border-gray-300 focus:text-gray-700'
+                                                    }`}
+                                                >
+                                                    Agent
+                                                    <svg
+                                                        className="h-4 w-4 shrink-0"
+                                                        xmlns="http://www.w3.org/2000/svg"
+                                                        viewBox="0 0 20 20"
+                                                        fill="currentColor"
+                                                        aria-hidden="true"
+                                                    >
+                                                        <path
+                                                            fillRule="evenodd"
+                                                            d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z"
+                                                            clipRule="evenodd"
+                                                        />
+                                                    </svg>
+                                                </button>
+                                            );
+                                        }}
+                                    >
+                                        <DropdownLink href={route('assistant.show')}>
+                                            Assistant
+                                        </DropdownLink>
+                                        <DropdownLink href={route('agent.proposals.index')}>
+                                            Proposals
+                                        </DropdownLink>
+                                    </Dropdown>
+                                </div>
                             </div>
 
                             {
@@ -363,6 +408,10 @@ export default function AppLayout({
                                                     </p>
                                                 </div>
 
+                                                <DropdownLink href={route('assistant.show')}>
+                                                    Assistant
+                                                </DropdownLink>
+
                                                 <DropdownLink href={route('profile.show')}>
                                                     Profile
                                                 </DropdownLink>
@@ -479,6 +528,20 @@ export default function AppLayout({
                                 >
                                     Pay with USDT
                                 </ResponsiveNavLink>
+                                <ResponsiveNavLink
+                                    href={route('assistant.show')}
+                                    active={route().current('assistant.show')}
+                                >
+                                    Assistant
+                                </ResponsiveNavLink>
+                                <div className="pl-4">
+                                    <ResponsiveNavLink
+                                        href={route('agent.proposals.index')}
+                                        active={route().current('agent.proposals.*')}
+                                    >
+                                        Proposals
+                                    </ResponsiveNavLink>
+                                </div>
                                 <div className="px-4 pt-2 space-y-2">
                                     <button
                                         type="button"
