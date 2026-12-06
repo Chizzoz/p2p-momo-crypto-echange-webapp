@@ -51,15 +51,15 @@ test.describe('Service 3 — Pay with USDT', () => {
       'Zambia MTN COMPLETED test MSISDN 260763456789 (no real PIN).',
     );
 
-    await page.locator('#amount').fill('5');
-    await caption(page, 'USDT to lock', 'On-chain EmpiyaPayments.pay after USDT approve.');
-
     await page.locator('#fiat_amount').fill('137.50');
     await caption(
       page,
       'MoMo fiat amount',
-      'Up to 2 decimal places. Backend still formats to the provider’s PawaPay precision.',
+      'Up to 2 decimal places. The USDT amount is calculated from the reference price and stays fixed.',
     );
+    await expect(page.locator('#amount')).toHaveAttribute('readonly', '');
+    await expect(page.locator('#amount')).not.toHaveValue('');
+    await caption(page, 'USDT to lock', 'On-chain EmpiyaPayments.pay after USDT approve.');
 
     await caption(page, 'Review', 'Confirm details before wallet approve + MoMo payout.');
     await page.getByRole('button', { name: /Review payment/i }).click();
