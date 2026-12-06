@@ -89,7 +89,7 @@ Raise `EMPIYA_QUOTE_TTL_MS` if a demo needs a longer quote than the 60 second de
 
 Spending limits are covered in `src/safety/gate.test.ts`: per-action cap, UTC-day cap, no double spend on replay, dry run spends nothing, the day resets, and a released reservation returns to the budget. Rate agreement, failover, staleness, quote expiry, and the offer normalizer are covered too.
 
-What a judge should read, and the shot list for the demo video, are below. Section 7 of [HACKATHON_DISCLOSURE.md](../../HACKATHON_DISCLOSURE.md) lists the commits. The two phase 3 flows have been run on localhost and on production, including from the assistant. The video itself is not recorded yet.
+What a judge should read, and the shot list for the demo video, are below. Section 7 of [HACKATHON_DISCLOSURE.md](../../HACKATHON_DISCLOSURE.md) lists the commits. The two phase 3 flows have been run on localhost and on production, including from the assistant. The recording spec is `e2e/04-demo-video.spec.ts`. The mp4 is local and is not committed.
 
 ## Judge setup
 
@@ -137,23 +137,26 @@ Set both `EMPIYA_API_BASE_URL` (the Laravel origin) and `EMPIYA_AGENT_SERVICE_TO
 
 The approval page is `GET /agent/proposals/{id}`, named on the proposal as `approval_url`. It requires a logged-in, verified user. The service token cannot open it. Pay approval signs `EmpiyaPayments.pay` in MetaMask on Sepolia, then calls the existing payout. Buy approval only sets `reserved_buyer`.
 
-PawaPay sandbox numbers for Zambia: MTN `260763456789`, Airtel `260973456789`, Zamtel `260953456700`. The example allowlist above is the MTN sandbox number.
+For tests, use Zambian Kwacha (ZMW) and a Zambia sandbox mobile number from the [PawaPay test numbers](https://docs.pawapay.io/v2/docs/test_numbers#zambia): Airtel `+260973456789`, MTN `+260763456789`, Zamtel `+260953456700`. The example allowlist above is the MTN number.
 
-### Demo to record
+### Demo
 
-Not recorded yet. One continuous take is enough:
+`e2e/04-demo-video.spec.ts` records the walkthrough in one take. The mp4 stays local at `e2e-videos/empiya-walkthrough.mp4` and is not committed. Details are in [e2e/README.md](../../e2e/README.md).
 
-1. `git log --oneline 645ba5a..HEAD`, so the new commits are visible.
-2. `npm test` in this package.
-3. `get_reference_rate` for ZMW, then `get_quote`, then `list_offers`.
-4. `prepare_pay_with_usdt` with `dry_run: true`. Show `moves_money: false`.
-5. The same tool with `dry_run: false`. Open `approval_url` while logged in with the paying wallet.
-6. Approve in MetaMask. Show the payout id, then `get_trade_status` for that pay.
-7. `request_buy` on an open Sell USDT offer, approve it, and show that the listing is only reserved for that buyer. The seller still has to reserve on-chain. A mainnet ENS name in `buyer_address` is resolved to an address before it is stored.
-8. Save a model key, open `/assistant`, and ask for the Zambia reference rate and an offers link. Follow that link and show the corner panel still open.
-9. Show a primary ENS name beside a wallet that has one, or the shortened address when it does not. Show “View on explorer” only on a completed step that stored a transaction hash.
+- Length 2 to 4 minutes.
+- At least 720p. Record at 1280×720 or larger.
+- No music. The picture can stay silent, or a voice can narrate. Do not add a soundtrack.
+- Every amount is in ZMW. The wallet, the listing country, and the pay recipient are Zambia. Use a Zambia sandbox number from the [PawaPay test numbers](https://docs.pawapay.io/v2/docs/test_numbers#zambia): Airtel `+260973456789`, MTN `+260763456789`, or Zamtel `+260953456700`. Prices come from the ZMW reference rate.
 
-Raise `EMPIYA_QUOTE_TTL_MS` above 60000 if the wallet step needs a longer quote. Approval is refused 10 minutes after `expires_at`.
+Chapters, in this order:
+
+1. Connect with MetaMask. Show the wallet prompt and the connected account.
+2. List USDT. Open the listing, show the ZMW unit price, and submit.
+3. List MoMo. Open the offer, show the ZMW amount and the suggested USDT, and submit.
+4. Pay with USDT. Enter a ZMW amount for the Zambian number and show the USDT amount calculated from the reference price.
+5. Assistant. Ask for the ZMW reference price and show the quoted rate in the reply.
+
+Playwright records the five chapters in one 1280×720 take, with no music. Specs `01`–`03` still cover List USDT, List MoMo, and Pay with USDT only. `npm run e2e:combine` joins those three clips.
 
 ### Stretch — in the package as 0.3.0
 

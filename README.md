@@ -135,15 +135,15 @@ After changing contract addresses: update Dokploy **Build args** for all `VITE_*
 
 ## PawaPay sandbox
 
-Set `PAWAPAY_API_KEY` before live MoMo tests. Test MSISDNs: [PawaPay test numbers](https://docs.pawapay.io/v2/docs/test_numbers).
+Set `PAWAPAY_API_KEY` before live MoMo tests.
 
-Zambia **COMPLETED** examples:
+Use **Zambian Kwacha (ZMW)** for tests. Use these Zambia sandbox mobile numbers from the [PawaPay test numbers](https://docs.pawapay.io/v2/docs/test_numbers#zambia). They are the COMPLETED numbers for that market:
 
-| Provider | Code | MSISDN |
+| Network | Code | Test number |
 | --- | --- | --- |
-| MTN | `MTN_MOMO_ZMB` | `260763456789` |
-| Airtel | `AIRTEL_OAPI_ZMB` | `260973456789` |
-| Zamtel | `ZAMTEL_ZMB` | `260953456700` |
+| Airtel | `AIRTEL_OAPI_ZMB` | `+260973456789` |
+| MTN | `MTN_MOMO_ZMB` | `+260763456789` |
+| Zamtel | `ZAMTEL_ZMB` | `+260953456700` |
 
 Fiat amounts sent to PawaPay are formatted to the provider’s allowed decimals (e.g. Airtel ZMW ≤ 2 places). Do not pass Eloquent `decimal:8` padding into payout payloads.
 

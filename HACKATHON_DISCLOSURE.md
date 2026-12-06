@@ -2,7 +2,7 @@
 
 **Event:** [ETHGlobal Agentic Markets](https://ethglobal.com/events/agenticmarkets) (3–10 December 2026, async)  
 **Track:** Continuity. This is an existing public project. The submission is the deployed product at https://p2p.oneziko.com/, extended during the event.  
-**Status of this file:** Sections 1–6 are the **baseline**, the product as it stood before Agentic Markets. Section 7 lists what was added during the event, checked against `df88401` on 6 December 2026. The two end-to-end runs below were completed by the maintainer on localhost and on production, including when started from the assistant. The demo video is not recorded yet.
+**Status of this file:** Sections 1–6 are the **baseline**, the product as it stood before Agentic Markets. Section 7 lists what was added during the event, checked against `df88401` on 6 December 2026. The two end-to-end runs below were completed by the maintainer on localhost and on production, including when started from the assistant. The demo spec is `e2e/04-demo-video.spec.ts`. The mp4 is local and is not in the repository.
 
 **Repository:** [Chizzoz/p2p-momo-crypto-echange-webapp](https://github.com/Chizzoz/p2p-momo-crypto-echange-webapp)  
 **Companion contracts:** [Chizzoz/p2p-momo-crypto-exchange](https://github.com/Chizzoz/p2p-momo-crypto-exchange)  
@@ -193,7 +193,7 @@ The maintainer has run both flows through to the end on localhost and on product
 1. Pay a Zambian mobile-money number in kwacha from USDT, through settlement.
 2. Buy USDT with mobile money, through release.
 
-Each flow was also started from the assistant and carried through. There is no demo video in the repository. The shot list for one is in [packages/empiya-agent/README.md](./packages/empiya-agent/README.md) under “Demo to record”.
+Each flow was also started from the assistant and carried through. The demo spec is `e2e/04-demo-video.spec.ts`: one 2–4 minute, 1280×720 take with no music, covering connect MetaMask, then List USDT, List MoMo, and Pay with USDT in ZMW, then the assistant quoting the ZMW price. The mp4 is not in the repository (`e2e-videos/` is gitignored). The shot list is in [packages/empiya-agent/README.md](./packages/empiya-agent/README.md) under “Demo”.
 
 Those production runs were on the submission, https://p2p.oneziko.com/.
 
