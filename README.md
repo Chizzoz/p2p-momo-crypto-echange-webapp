@@ -2,7 +2,7 @@
 
 Laravel + Inertia/React frontend for the e-Mpiya P2P mobile-money crypto exchange.
 
-**Hackathon judges (ETHGlobal Agentic Markets):** [HACKATHON_DISCLOSURE.md](./HACKATHON_DISCLOSURE.md) is the baseline. Everything through `645ba5a` (16 November 2026) is pre-existing. Section 7 lists the work done during the event. Setup for the new agent interface is in [packages/empiya-agent/README.md](./packages/empiya-agent/README.md).  
+**Hackathon judges (ETHGlobal Agentic Markets, Continuity track):** the submission is https://p2p.oneziko.com/. [HACKATHON_DISCLOSURE.md](./HACKATHON_DISCLOSURE.md) separates what the project already was through `645ba5a` (16 November 2026) from what section 7 added during the event. Setup for the agent interface is in [packages/empiya-agent/README.md](./packages/empiya-agent/README.md).  
 **Investors:** [docs/INVESTOR_MEMORANDUM.md](./docs/INVESTOR_MEMORANDUM.md) · pitch deck [docs/e-mpiya-pitchdeck.html](./docs/e-mpiya-pitchdeck.html)
 
 1. Frontend repository: https://github.com/Chizzoz/p2p-momo-crypto-echange-webapp  
@@ -44,6 +44,9 @@ ABIs: `resources/js/abis/`. Helpers: `resources/js/lib/chain.ts`, `contracts.ts`
 | `/momo-offers` | Full open **Sell MoMo** marketplace |
 | `/dashboard` | USDT balance, per-currency fiat wallets, my listings, purchases (auth) |
 | `/pay` | **Pay with USDT** · redeem as MoMo |
+| `/exchange-rates` | Hourly USDT reference series |
+| `/assistant` | In-app assistant, after a model key is saved on the profile |
+| `/agent/proposals` | Prepared trades waiting for that person's approval |
 
 List USDT and List MoMo open from header / Welcome as **modals** (same pattern).
 
@@ -53,17 +56,24 @@ List USDT and List MoMo open from header / Welcome as **modals** (same pattern).
 2. **Sell MoMo** — List MoMo modal → PawaPay collect at seller rate → open offer on `/momo-offers`. Filler `depositAndReserve` → operator `releaseToBuyer` → MoMo seller’s fiat proceeds credited / USDT to the MoMo seller’s wallet address.
 3. **Pay with USDT** — Client `EmpiyaPayments.pay` → PawaPay payout to recipient MoMo (country → currency/network) → operator `settle` on success; **`refund` on payout REJECTED/FAILED**. Amounts rounded to provider precision before PawaPay.
 
-## Agent interface (in progress)
+## Agent interface
 
-`packages/empiya-agent` is the Agentic Markets work: an MCP server and a reference-rate service for agents. It does not hold keys and it does not move money. The plan, the phase-1 tools, and how to run them are in [packages/empiya-agent/README.md](packages/empiya-agent/README.md).
+`packages/empiya-agent` is the Agentic Markets MCP server and reference-rate service. It does not hold a wallet key or the operator key, and it does not move money. A prepared trade waits for a logged-in person to approve it. Setup, tools, and the judge notes are in [packages/empiya-agent/README.md](packages/empiya-agent/README.md). From the checkout root, an MCP client starts it with `npm --prefix packages/empiya-agent start`.
 
-Read-only market data for that server:
+A signed-in person can also save their own model key and talk to the assistant at `/assistant`, or from the corner panel on other pages. The assistant reads rates, offers, and markets, resolves a mainnet ENS name, and can prepare a listing. It cannot approve or pay. Links it gives to pages on this site open in the same tab, and the corner panel stays open.
+
+Wallet addresses show a mainnet primary ENS name when that address has one. The stored value is still the `0x` address. Completed chain steps that stored a transaction hash link to Sepolia Etherscan. Older completed trades have no hash and no link.
+
+Read API for that server:
 
 | Route | Purpose |
 | --- | --- |
 | `GET /api/agent/v1/offers` | Open Sell USDT and Sell MoMo offers |
 | `GET /api/agent/v1/markets` | Countries, currencies, and mobile-money networks |
 | `GET /api/agent/v1/contracts` | Chain id and contract addresses for this deployment |
+| `GET /api/agent/v1/interface` | What a second agent can call, and that a human still approves |
+| `GET /api/agent/v1/ens?name=` | Resolve an ASCII mainnet ENS name to an address |
+| `GET /api/agent/v1/settlements/stuck` | Completed mobile-money transfers not yet released or settled. Read-only |
 
 Webhooks: `POST /webhooks/pawapay/deposits` and `/webhooks/pawapay/payouts` (plus scheduled status poller). Prefer `QUEUE_CONNECTION=database` (or redis) in production — `sync` can nest status jobs awkwardly.
 

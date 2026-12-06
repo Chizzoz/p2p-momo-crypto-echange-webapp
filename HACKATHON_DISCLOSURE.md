@@ -1,17 +1,17 @@
 # Hackathon disclosure — e-Mpiya webapp
 
 **Event:** [ETHGlobal Agentic Markets](https://ethglobal.com/events/agenticmarkets) (3–10 December 2026, async)  
-**Track:** Continuity. This repository already exists and is public. The submission will be new work on top of it (Extend Open Source or Ship a Feature — named at submission).  
-**Status of this file:** Sections 1–6 are the **baseline**, the product as it stood before Agentic Markets. Section 7 lists the work done during the event, checked against `edcc4c8` on 5 December 2026. The demo video and the two sandbox runs are not recorded yet.
+**Track:** Continuity. This is an existing public project. The submission is the deployed product at https://p2p.oneziko.com/, extended during the event.  
+**Status of this file:** Sections 1–6 are the **baseline**, the product as it stood before Agentic Markets. Section 7 lists what was added during the event, checked against `df88401` on 6 December 2026. The two end-to-end runs below were completed by the maintainer on localhost and on production, including when started from the assistant. The demo video is not recorded yet.
 
 **Repository:** [Chizzoz/p2p-momo-crypto-echange-webapp](https://github.com/Chizzoz/p2p-momo-crypto-echange-webapp)  
 **Companion contracts:** [Chizzoz/p2p-momo-crypto-exchange](https://github.com/Chizzoz/p2p-momo-crypto-exchange)  
 **Baseline commit:** [`645ba5ad8b3c41a3a8256fc7f8000187d347ed13`](https://github.com/Chizzoz/p2p-momo-crypto-echange-webapp/commit/645ba5ad8b3c41a3a8256fc7f8000187d347ed13) (`main`, 16 November 2026 — merge of pull request #12)  
 **Baseline prepared:** 4 December 2026  
-**Live demo of this baseline:** https://p2p.oneziko.com/  
+**Submission:** https://p2p.oneziko.com/  
 **Product:** e-Mpiya — P2P USDT ↔ mobile money (MoMo) exchange
 
-Judges should treat **everything through `645ba5a` as pre-existing**. Only commits after this baseline that are listed in section 7 are Agentic Markets work.
+This entry is on the Continuity track, so the submission is that live site. Everything through `645ba5a` is what the project already was. Section 7 is what was added to it during Agentic Markets. Judges can open the site and check the extension with `git diff 645ba5a..HEAD`.
 
 ---
 
@@ -128,11 +128,10 @@ Used as dependencies, not as hackathon work: Laravel, Jetstream, Inertia, React,
 
 ## 6. Honest attribution
 
-- **Pre-existing (this entire repository through `645ba5a`):** the Laravel/Jetstream application, MetaMask login, all three product loops (Sell USDT, Sell MoMo, Pay with USDT), PawaPay wiring, operator settlement, fiat wallets, marketplace and dashboard, production deploy, tests and walkthrough tooling, and the Sepolia contracts it calls.
+- **The submission:** https://p2p.oneziko.com/. Continuity means this existing project is the entry. The three product loops, the operator, and the production deploy are part of that project.
+- **Already in the project through `645ba5a`:** the Laravel/Jetstream application, MetaMask login, Sell USDT, Sell MoMo, Pay with USDT, PawaPay wiring, operator settlement, fiat wallets, marketplace and dashboard, the production deploy, tests and walkthrough tooling, and the Sepolia contracts it calls. Those pieces were not written during this event.
 - **Not claimed as invented here:** Laravel, Jetstream, MetaMask, PawaPay, or the smart-contract platform those loops sit on.
-- **Agentic Markets work:** section 7 only. The three MoMo loops, the operator, and the live site are not part of it.
-
-Please judge the event on section 7, checked against `git diff 645ba5a..HEAD`. Do not treat the live demo or the three MoMo loops as work done during Agentic Markets.
+- **Added during Agentic Markets:** section 7, on this same site. Check it with `git diff 645ba5a..HEAD`.
 
 ---
 
@@ -149,29 +148,54 @@ This section is the list that counts. A later commit that only edits this file, 
 | `1fc35d4` | 5 Dec 2026 | Deploy fix. The image build skips compiling AVIF for `gd`, so it fits the Dokploy disk. Profile photos still use JPEG, PNG, and WebP. Not agent functionality. |
 | `bf8d181` | 5 Dec 2026 | Safety layer and prepare tools. A proposal is stored as `awaiting_approval` with `moves_money: false`. No mobile-money send and no signature. |
 | `edcc4c8` | 5 Dec 2026 | A logged-in wallet approves a stored proposal. Pay uses the existing payout. A buy only sets `reserved_buyer`. The agent service token cannot approve. |
+| `3607c31` | 5 Dec 2026 | Judge notes in this file and the agent README, through the approval work. Not product work. |
+| `f187ebf` | 5 Dec 2026 | `suggest_list_price` and a read-only check for stuck settlements. `/agent/proposals` lists one person's proposals. Public `GET /api/agent/v1/interface`. |
+| `0be8931` | 6 Dec 2026 | Hourly USDT reference series in `exchange_rates`, shown in the app. Live MCP quotes still fetch on demand and do not read that table. |
+| `96d39f2` | 6 Dec 2026 | Listing and Pay with USDT forms suggest amounts from the latest valid reference rate. |
+| `81e860a` | 6 Dec 2026 | Pay with USDT calculates the USDT amount from the mobile-money amount at the reference price. That amount field is not editable. |
+| `ee95ce1` | 6 Dec 2026 | In-app assistant with the person's own model key. It can prepare a Sell MoMo or Sell USDT listing for approval, and completed chain steps keep the mined transaction hash for an explorer link. |
+| `39646a3` | 6 Dec 2026 | `.cursor/mcp.json` is gitignored. That local file holds agent credentials. Not product work. |
+| `f1ecd76` | 6 Dec 2026 | A wallet's mainnet primary ENS name is shown beside the address. A typed name is resolved to an address before a buy proposal is stored. |
+| `df88401` | 6 Dec 2026 | The assistant is also a collapsible corner panel. A link on this site opens in the same tab, and the panel stays open. |
 
 ### New functionality
 
-- Package `@empiya/agent` (`packages/empiya-agent`). An MCP server an agent can call. It holds no wallet key and no operator key.
+- Package `@empiya/agent` (`packages/empiya-agent`). An MCP server an agent can call. It holds no wallet key and no operator key. From the checkout root the client runs `npm --prefix packages/empiya-agent start`. A relative `cwd` is the wrong launch: some clients ignore it, and `npm start` at the root is the web app.
 - Reference rates and quotes. Two sources must agree within 150 bps. A stale or single source cannot be submitted as a trade. Quotes are reference prices, not an on-chain oracle.
-- `prepare_pay_with_usdt` and `request_buy`. Both return a proposal. Dry run is the default. Spending limits, a recipient allowlist, and idempotency are enforced before a proposal is stored.
-- `get_trade_status` for a proposal, a Pay with USDT transfer, or a Sell USDT listing. Phone numbers are masked.
+- An hourly series of those rates is stored in `exchange_rates` and shown on `/exchange-rates`. The MCP quote tools do not read that table. They still fetch when called.
+- `prepare_pay_with_usdt` and `request_buy`. Both return a proposal. Dry run is the default. Spending limits, a recipient allowlist, and idempotency are enforced before a proposal is stored. `request_buy` accepts a `0x` address or a mainnet ENS name and stores the resolved address.
+- `prepare_listing` prepares a Sell MoMo or Sell USDT listing for the profile that owns the agent key. It returns `approval_url`. It does not collect mobile money or deposit USDT. The service token cannot prepare a listing.
+- `get_trade_status` for a proposal, a Pay with USDT transfer, or a Sell USDT listing. Phone numbers are masked. This tool stays on the service token. The in-app assistant does not have it.
 - Human approval at `/agent/proposals/{id}`. The person who approves is logged in. Pay approval signs the existing `EmpiyaPayments.pay` in the browser, then the app calls the existing payout. Buy approval uses the same checks as a normal buy request and only sets `reserved_buyer`.
 - `suggest_list_price` suggests a Sell USDT price from the reference rate. It does not create a listing.
-- `diagnose_settlements` and `GET /api/agent/v1/settlements/stuck` report completed mobile-money transfers that have not been released or settled. They do not call the operator.
+- `diagnose_settlements` and `GET /api/agent/v1/settlements/stuck` report completed mobile-money transfers that have not been released or settled. They do not call the operator. The in-app assistant does not have this tool.
 - `/agent/proposals` lists prepared quotes and the rate sources for a logged-in person. `GET /api/agent/v1/interface` tells a second agent where the public offers are and that a human still approves.
+- In-app assistant at `/assistant`. The person saves an encrypted model key on their profile and chooses an OpenAI-compatible provider. The assistant can read the stored reference rate, offers, and markets, resolve an ENS name, and prepare a listing. It cannot approve, pay, or sign.
+- The same conversation is a collapsible panel in the corner of other pages, for a signed-in person who has saved a key. A link in a reply that points at this site opens in the same tab and the panel stays open. The full `/assistant` page hides the panel so the conversation is not shown twice.
+- `GET /api/agent/v1/ens?name=` resolves an ASCII mainnet name to an address. Names people already own are read from Ethereum mainnet. The app and the contracts stay on Sepolia. No ENS name was registered for e-Mpiya.
+
+Section 4 records that the baseline had no ENS. The name display and the name-to-address resolution above are the event work. There is no ENS agent profile, no owned-account record, no ERC-8004 registration, and no use of ENS permissions as a spending limit.
 
 ### What changed in pre-existing flows
 
 - `POST /trades/{transaction}/request-buy` now goes through `BuyRequestService`. The checks and the result are unchanged: the buyer must have a bound mobile-money profile, the wallet must match, the listing must be open, and the buyer cannot be the seller. It sets `reserved_buyer` only.
+- Sell USDT and Sell MoMo forms show the reference price and suggest the matching amount. A person can still edit a suggested listing field.
+- Pay with USDT sets the USDT amount from the mobile-money amount at that reference price. The USDT field is read-only. If that currency has no valid reference price, the amount is not calculated.
+- A completed deposit, reserve, release, settle, refund, fill, or pay stores the latest mined transaction hash for that trade. The page links a `0x` plus 64 hex hash to Sepolia Etherscan. Trades completed before this change have no hash and no link. `transaction_number` is the listing id, not a transaction hash.
+- Where a wallet address is shown, the page looks up that address's primary ENS name on Ethereum mainnet and shows the name, and an https avatar when one verifies. The profile still stores the `0x` address. A Sepolia-only name is not shown. Logging in does not write the name.
 - The Dockerfile sets `IPE_GD_WITHOUTAVIF=1` when installing PHP extensions. No payment, listing, or settlement behaviour changes.
 - EmpiyaP2P, EmpiyaPayments, the PawaPay client, and the operator signer are untouched.
 
 ### Demo of the new work
 
-Not recorded yet. The shot list is in [packages/empiya-agent/README.md](./packages/empiya-agent/README.md) under “Demo to record”. The two sandbox runs (pay a Zambian number in kwacha from USDT, and buy USDT with mobile money through release) have not been executed for this submission.
+The maintainer has run both flows through to the end on localhost and on production:
 
-The baseline demo remains https://p2p.oneziko.com/. That site is the pre-existing product.
+1. Pay a Zambian mobile-money number in kwacha from USDT, through settlement.
+2. Buy USDT with mobile money, through release.
+
+Each flow was also started from the assistant and carried through. There is no demo video in the repository. The shot list for one is in [packages/empiya-agent/README.md](./packages/empiya-agent/README.md) under “Demo to record”.
+
+Those production runs were on the submission, https://p2p.oneziko.com/.
 
 ---
 

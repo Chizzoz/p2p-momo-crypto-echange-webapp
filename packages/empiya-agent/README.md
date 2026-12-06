@@ -12,7 +12,7 @@ The baseline product (Sell USDT, Sell MoMo, Pay with USDT, PawaPay, operator set
 | --- | --- | --- |
 | Rate engine, quotes, MCP tools | `packages/empiya-agent` | New. Agents talk to this process |
 | Read API | `GET /api/agent/v1/*` | Small addition. Public offers, markets, and contract addresses |
-| Trades, PawaPay, operator | Existing Laravel services | Unchanged. The MCP server does not call them. Approval in the app does |
+| Trades, PawaPay, operator | Existing Laravel services | The MCP server does not call them. Approval in the app uses the existing payout and reserve paths |
 
 Rates are reference pricing. They are not written on-chain and they are not an oracle.
 
@@ -37,7 +37,7 @@ Rate rules, covered by tests:
 - A source older than its limit is ignored. Crypto prints expire after 5 minutes. Fiat prints expire after 50 hours, because the free FX feeds are daily.
 - If one source is down or stale and the other is usable, the rate is returned with `degraded: true` and `validated: false`.
 - If USDT/USD is outside 0.95–1.05, no rate is returned.
-- Quotes disappear after `expires_at`. Restarting the process drops them. Persisting a quote on a trade is phase 2.
+- Quotes disappear after `expires_at`. Restarting the process drops the quote cache. A submitted proposal copies the quote id, rate, sources, and as-of time onto the stored row.
 
 Provider limits, checked 5 December 2026. A quote calls each leg once, so a demo is unlikely to hit these. The code does not send an API key.
 
@@ -69,7 +69,7 @@ Safety layer and proposal tools. Nothing here sends mobile money or signs a tran
 | `EMPIYA_AGENT_API_KEY` | Secret this process acts as. Scopes used: `prepare_pay`, `prepare_buy`, `status` |
 | `EMPIYA_AGENT_SERVICE_TOKEN` | Bearer token the app requires before it stores a proposal or returns a trade |
 
-### Phase 3 — approval is in the app; the two sandbox runs are still manual
+### Phase 3 — approval is in the app; both end-to-end runs have been completed
 
 A logged-in person approves a stored proposal at `/agent/proposals/{id}`. The agent service token cannot call that page.
 
@@ -78,7 +78,7 @@ A logged-in person approves a stored proposal at `/agent/proposals/{id}`. The ag
 - The quote can be approved until 10 minutes after `expires_at`, so a wallet prompt can finish. After that the agent must prepare a new quote.
 - Once approved, `get_trade_status` on the proposal returns `momo_transfer_id` or `transaction_id`. Status for that pay or listing is the existing trade-status tool.
 
-Sandbox demos still to run against PawaPay sandbox and Sepolia:
+As of 6 December 2026 the maintainer has run both flows through to the end on localhost and on production. Each was also started from the assistant:
 
 1. Pay a Zambian mobile-money number in kwacha from USDT, then track the payout through settlement.
 2. Buy USDT with mobile money, then track the deposit through release.
@@ -89,7 +89,7 @@ Raise `EMPIYA_QUOTE_TTL_MS` if a demo needs a longer quote than the 60 second de
 
 Spending limits are covered in `src/safety/gate.test.ts`: per-action cap, UTC-day cap, no double spend on replay, dry run spends nothing, the day resets, and a released reservation returns to the budget. Rate agreement, failover, staleness, quote expiry, and the offer normalizer are covered too.
 
-What a judge should read, and the shot list for the demo video, are below. Section 7 of [HACKATHON_DISCLOSURE.md](../../HACKATHON_DISCLOSURE.md) lists the commits. The video itself is not recorded yet. The two sandbox runs in phase 3 have not been executed here.
+What a judge should read, and the shot list for the demo video, are below. Section 7 of [HACKATHON_DISCLOSURE.md](../../HACKATHON_DISCLOSURE.md) lists the commits. The two phase 3 flows have been run on localhost and on production, including from the assistant. The video itself is not recorded yet.
 
 ## Judge setup
 
@@ -99,7 +99,7 @@ Check the boundary first:
 git log --oneline 645ba5ad8b3c41a3a8256fc7f8000187d347ed13..HEAD
 ```
 
-Everything through `645ba5a` is the existing exchange. The live site https://p2p.oneziko.com/ is that product. The new work is this package plus the small Laravel routes it uses.
+The Continuity submission is the live site https://p2p.oneziko.com/. Everything through `645ba5a` is what that exchange already was. What this event added is this package, the Laravel agent routes, the in-app assistant, the stored reference series, and the ENS and explorer additions in section 7 of the disclosure.
 
 ### What you can check without a wallet
 
@@ -117,8 +117,7 @@ That does not call PawaPay and does not need a key. To talk to the server, point
   "mcpServers": {
     "empiya": {
       "command": "npm",
-      "args": ["start"],
-      "cwd": "packages/empiya-agent",
+      "args": ["--prefix", "packages/empiya-agent", "start"],
       "env": {
         "EMPIYA_AGENT_API_KEY": "local-demo-secret",
         "EMPIYA_AGENT_KEYS_JSON": "[{\"id\":\"judge\",\"secret\":\"local-demo-secret\",\"scopes\":[\"read\",\"quote\",\"prepare_pay\",\"prepare_buy\",\"status\"],\"maxUsdtPerAction\":\"25\",\"maxUsdtPerDay\":\"50\",\"allowlist\":[\"+260763456789\"]}]"
@@ -128,7 +127,9 @@ That does not call PawaPay and does not need a key. To talk to the server, point
 }
 ```
 
-Leave `EMPIYA_API_BASE_URL` unset. Offers then come from the bundled Zambia fixture. Rates still come from the public price sources. `prepare_pay_with_usdt` and `request_buy` default to a dry run. A stored proposal (`dry_run: false`) stays in memory and has `moves_money: false`. An empty `allowlist` refuses every payout. This process has no wallet key and no operator key.
+Run that JSON from the checkout root. A relative `cwd` is ignored by some clients, and `npm start` at the root is the web app, so the agent script is missing. From inside `packages/empiya-agent`, `npm start` is enough for the inspector.
+
+Leave `EMPIYA_API_BASE_URL` unset. Offers then come from the bundled Zambia fixture. Rates still come from the public price sources. `prepare_pay_with_usdt` and `request_buy` default to a dry run. On this fixture path a stored proposal (`dry_run: false`) stays in memory and has `moves_money: false`. An empty `allowlist` refuses every payout. This process has no wallet key and no operator key.
 
 ### What needs the app
 
@@ -148,20 +149,34 @@ Not recorded yet. One continuous take is enough:
 4. `prepare_pay_with_usdt` with `dry_run: true`. Show `moves_money: false`.
 5. The same tool with `dry_run: false`. Open `approval_url` while logged in with the paying wallet.
 6. Approve in MetaMask. Show the payout id, then `get_trade_status` for that pay.
-7. `request_buy` on an open Sell USDT offer, approve it, and show that the listing is only reserved for that buyer. The seller still has to reserve on-chain.
+7. `request_buy` on an open Sell USDT offer, approve it, and show that the listing is only reserved for that buyer. The seller still has to reserve on-chain. A mainnet ENS name in `buyer_address` is resolved to an address before it is stored.
+8. Save a model key, open `/assistant`, and ask for the Zambia reference rate and an offers link. Follow that link and show the corner panel still open.
+9. Show a primary ENS name beside a wallet that has one, or the shortened address when it does not. Show “View on explorer” only on a completed step that stored a transaction hash.
 
 Raise `EMPIYA_QUOTE_TTL_MS` above 60000 if the wallet step needs a longer quote. Approval is refused 10 minutes after `expires_at`.
 
 ### Stretch — in the package as 0.3.0
 
-The two sandbox demos are still unrun. These additions do not wait on them, and they still do not move money.
+The two end-to-end flows have been run, as noted in phase 3. These additions still do not move money by themselves.
 
 - `suggest_list_price` proposes a Sell USDT unit price from 500 bps under the reference to 1000 bps over it. It requires the `quote` scope and a validated two-source rate. It does not create a listing and it does not spend the daily limit. A person still lists from the app.
 - `diagnose_settlements` lists completed mobile-money transfers whose on-chain release or settle has not happened. It needs the app URL and the service token. It does not call the operator and it does not return phone numbers. The same check is `GET /api/agent/v1/settlements/stuck`.
 - Logged-in people can review prepared quotes at `/agent/proposals`. Each row shows the rate, the sources that were used, and a link to approve. Phone numbers are masked.
 - `GET /api/agent/v1/interface` is a public description for a second agent: the offer URLs, the tool names, and the rule that a human still approves. It is not a payment route.
 
-No contract rewrite, no PawaPay replacement, no mainnet, no key custody, no spending without approval, no on-chain oracle.
+No contract rewrite, no PawaPay replacement, no mainnet trading, no key custody, no spending without approval, no on-chain oracle.
+
+### In the app on 6 December
+
+The package version is still 0.3.0. These pieces live in the Laravel app and, where noted, in a tool this server already exposes.
+
+- The hourly series from `php artisan empiya:capture-reference-rates` is what the listing and Pay with USDT forms read. Sell USDT and Sell MoMo suggest the reference price, and a person can still edit a suggested listing field. Pay with USDT calculates the USDT amount from the mobile-money amount at that price and does not accept a different amount. Live quotes from this package still do not read `exchange_rates`.
+- `prepare_listing` prepares a Sell MoMo or Sell USDT listing for the profile that owns the user agent key. It returns `approval_url`. It does not collect mobile money or deposit USDT. A service token cannot prepare a listing.
+- `request_buy` accepts a `0x` address or a mainnet ENS name. The name is resolved through `GET /api/agent/v1/ens` before `buyer_address` is stored.
+- `/assistant` is a chat for a person who saved their own model key. It can read the stored rate, offers, and markets, call `resolve_ens`, and prepare a listing. It cannot approve, pay, or sign. `get_trade_status` and `diagnose_settlements` are not in that chat.
+- The same conversation is a collapsible corner panel on other pages. A link to this site opens in the same tab and the panel stays open. `/assistant` itself hides the panel.
+- A completed chain step stores the mined hash and links it to Sepolia Etherscan. Trades from before that change have no link.
+- A shown wallet address uses its Ethereum mainnet primary name when one verifies. The profile still stores the `0x` address. No ENS name was registered for e-Mpiya, and ENS permissions are not a spending control.
 
 ## Run
 
@@ -181,12 +196,13 @@ MCP client entry (stdio):
   "mcpServers": {
     "empiya": {
       "command": "npm",
-      "args": ["start"],
-      "cwd": "packages/empiya-agent"
+      "args": ["--prefix", "packages/empiya-agent", "start"]
     }
   }
 }
 ```
+
+Run it from the checkout root. The same `args` are what the profile copies when a person creates an agent key.
 
 Optional environment:
 
