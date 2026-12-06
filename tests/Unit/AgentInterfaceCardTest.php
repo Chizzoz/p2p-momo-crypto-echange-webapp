@@ -16,6 +16,7 @@ class AgentInterfaceCardTest extends TestCase
         $this->assertTrue($card['reference_only']);
         $this->assertContains('list_offers', $card['tools']);
         $this->assertContains('suggest_list_price', $card['tools']);
+        $this->assertContains('prepare_listing', $card['tools']);
         $this->assertStringStartsWith('/api/agent/v1/', $card['offers_path']);
     }
 }

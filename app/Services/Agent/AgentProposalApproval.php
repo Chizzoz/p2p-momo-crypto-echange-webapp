@@ -7,6 +7,7 @@ use App\Models\MomoTransfer;
 use App\Models\PaymentMethod;
 use App\Models\Transaction;
 use App\Models\User;
+use App\Services\BuyOrderService;
 use App\Services\BuyRequestService;
 use App\Services\MomoSettlementService;
 use Illuminate\Validation\ValidationException;
@@ -15,16 +16,27 @@ class AgentProposalApproval
 {
     public function __construct(
         protected BuyRequestService $buys,
+        protected BuyOrderService $listings,
         protected MomoSettlementService $settlement,
     ) {}
 
-    public function approve(User $user, AgentProposal $proposal, ?string $paymentId = null): AgentProposal
-    {
+    public function approve(
+        User $user,
+        AgentProposal $proposal,
+        ?string $paymentId = null,
+        ?int $transactionId = null,
+        ?string $txHash = null,
+    ): AgentProposal {
         if ($proposal->status === 'approved') {
             return $proposal;
         }
 
         $payload = is_array($proposal->payload) ? $proposal->payload : [];
+        if (isset($payload['user_id']) && (int) $payload['user_id'] !== (int) $user->id) {
+            throw ValidationException::withMessages([
+                'proposal' => 'This listing belongs to another account.',
+            ]);
+        }
         $reason = ProposalApprovalRules::rejection($payload, $user->eth_address, now());
         if ($reason !== null) {
             throw ValidationException::withMessages(['proposal' => $reason]);
@@ -51,7 +63,15 @@ class AgentProposalApproval
                 return $this->approveBuy($user, $proposal->fresh(), $payload);
             }
 
-            return $this->approvePay($user, $proposal->fresh(), $payload, (string) $paymentId);
+            if ($payload['kind'] === 'sell_momo') {
+                return $this->approveSellMomo($user, $proposal->fresh(), $payload);
+            }
+
+            if ($payload['kind'] === 'sell_usdt') {
+                return $this->approveSellUsdt($user, $proposal->fresh(), $payload, $transactionId);
+            }
+
+            return $this->approvePay($user, $proposal->fresh(), $payload, (string) $paymentId, $txHash);
         } catch (\Throwable $error) {
             AgentProposal::query()
                 ->whereKey($proposal->id)
@@ -82,7 +102,43 @@ class AgentProposalApproval
     /**
      * @param  array<string, mixed>  $payload
      */
-    private function approvePay(User $user, AgentProposal $proposal, array $payload, string $paymentId): AgentProposal
+    private function approveSellMomo(User $user, AgentProposal $proposal, array $payload): AgentProposal
+    {
+        $order = $this->listings->createAndCollect(
+            $user,
+            (string) $payload['wallet_address'],
+            (string) $payload['fiat_amount'],
+            (string) $payload['usdt_amount'],
+        );
+
+        return $this->markApproved($proposal, $user, $payload, $order->momo_transfer_id, null);
+    }
+
+    /**
+     * @param  array<string, mixed>  $payload
+     */
+    private function approveSellUsdt(User $user, AgentProposal $proposal, array $payload, ?int $transactionId): AgentProposal
+    {
+        $transaction = Transaction::query()->find($transactionId);
+        if (! $transaction || (int) $transaction->user_id !== (int) $user->id) {
+            throw ValidationException::withMessages([
+                'transaction_id' => 'Deposit the USDT from this account, then save the listing.',
+            ]);
+        }
+
+        if (bccomp((string) $transaction->amount, (string) $payload['usdt_amount'], 6) !== 0) {
+            throw ValidationException::withMessages([
+                'transaction_id' => 'The deposited amount does not match this proposal.',
+            ]);
+        }
+
+        return $this->markApproved($proposal, $user, $payload, null, $transaction->id);
+    }
+
+    /**
+     * @param  array<string, mixed>  $payload
+     */
+    private function approvePay(User $user, AgentProposal $proposal, array $payload, string $paymentId, ?string $txHash = null): AgentProposal
     {
         if (! preg_match('/^0x[0-9a-fA-F]{64}$/', $paymentId)) {
             throw ValidationException::withMessages([
@@ -123,6 +179,7 @@ class AgentProposalApproval
             $method->pawapay_provider,
             $currency,
             (string) $payload['fiat_amount'],
+            $txHash,
         );
 
         return $this->markApproved($proposal, $user, $payload, $transfer->id, null);

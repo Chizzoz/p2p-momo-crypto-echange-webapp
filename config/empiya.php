@@ -7,6 +7,8 @@ return [
 
     'chain_id' => (int) env('EMPIYA_CHAIN_ID', env('VITE_CHAIN_ID', 11155111)),
 
+    'explorer_url' => env('EMPIYA_EXPLORER_URL', 'https://sepolia.etherscan.io'),
+
     'operator_private_key' => env('EMPIYA_OPERATOR_PRIVATE_KEY'),
 
     'p2p_address' => env('EMPIYA_P2P_ADDRESS', env('VITE_EMPIYA_P2P_ADDRESS')),

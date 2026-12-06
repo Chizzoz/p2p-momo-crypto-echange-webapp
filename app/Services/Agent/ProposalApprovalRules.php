@@ -54,6 +54,15 @@ final class ProposalApprovalRules
             return null;
         }
 
+        if ($kind === 'sell_momo' || $kind === 'sell_usdt') {
+            $wallet = strtolower(trim((string) ($payload['wallet_address'] ?? '')));
+            if ($wallet === '' || $approver === '' || $wallet !== $approver) {
+                return 'Connect the wallet on your profile before approving this listing.';
+            }
+
+            return null;
+        }
+
         if ($kind === 'pay_with_usdt') {
             $slug = (string) ($payload['recipient']['network_slug'] ?? '');
             $phone = (string) ($payload['recipient']['e164'] ?? '');

@@ -7,6 +7,7 @@ import InputError from '@/Components/InputError';
 import InputLabel from '@/Components/InputLabel';
 import MnoLogo from '@/Components/MnoLogo';
 import TextInput from '@/Components/TextInput';
+import ExplorerTxLink from '@/Components/ExplorerTxLink';
 import WaitingIndicator from '@/Components/WaitingIndicator';
 import MarketingLayout from '@/Layouts/MarketingLayout';
 import useRoute from '@/Hooks/useRoute';
@@ -280,6 +281,7 @@ export default function PayRedeem() {
         phone: mobile,
         provider: selectedMethod.pawapay_provider,
         payment_method_id: selectedMethod.id,
+        tx_hash: payTx.hash,
       });
 
       setFormState('pending');
@@ -324,6 +326,7 @@ export default function PayRedeem() {
         provider: transfer?.provider ?? null,
         settled: Boolean(meta.settled),
         chain_refunded: Boolean(meta.chain_refunded),
+        chain_tx_hash: meta.chain_tx_hash || meta.pay_tx_hash || null,
         failure_message: meta.failure_message || meta.failure_code || null,
         created_at: transfer?.created_at ?? null,
       };
@@ -744,6 +747,7 @@ export default function PayRedeem() {
                             Chain refund attempted
                           </span>
                         ) : null}
+                        <ExplorerTxLink hash={row.chain_tx_hash} />
                         {row.failure_message ? (
                           <span className="text-red-700">{row.failure_message}</span>
                         ) : null}

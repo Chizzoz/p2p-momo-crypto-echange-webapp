@@ -26,6 +26,7 @@ class BuyOrderController extends Controller
 
         $mine = $request->user()
             ? BuyOrder::query()
+                ->with(['transaction:id,chain_tx_hash'])
                 ->where('user_id', $request->user()->id)
                 ->orderByDesc('id')
                 ->limit(20)
@@ -87,6 +88,7 @@ class BuyOrderController extends Controller
             'transaction_key' => ['required'],
             'transaction_number' => ['required', 'string'],
             'reservation_id' => ['required'],
+            'tx_hash' => ['nullable', 'string', 'regex:/^0x[0-9a-fA-F]{64}$/'],
         ]);
 
         try {
@@ -121,6 +123,9 @@ class BuyOrderController extends Controller
                 ? (int) $order->momo_transfer_id
                 : null,
             'transaction_id' => $order->transaction_id,
+            'chain_tx_hash' => $order->transaction_id
+                ? $order->transaction?->chain_tx_hash
+                : null,
             'filler_user_id' => $order->filler_user_id,
             'lister_name' => $order->user?->name,
             'created_at' => $order->created_at?->toIso8601String(),

@@ -4,6 +4,7 @@ import { toSvg } from 'jdenticon';
 import axios from 'axios';
 import useRoute from '@/Hooks/useRoute';
 import useTypedPage from '@/Hooks/useTypedPage';
+import ExplorerTxLink from '@/Components/ExplorerTxLink';
 import WaitingIndicator from '@/Components/WaitingIndicator';
 import { useOptionalMarketingActions } from '@/Contexts/MarketingActions';
 import { chainConfig } from '@/lib/chain';
@@ -34,6 +35,7 @@ export type MoMoOrderRow = {
   unit_price: string;
   status: string;
   momo_transfer_id?: number | null;
+  chain_tx_hash?: string | null;
   lister_name?: string;
   created_at?: string;
 };
@@ -100,6 +102,13 @@ export default function MoMoListingCard({
     cardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   }, [user, canFill, order.id]);
 
+  useEffect(() => {
+    if (showOwnerActions || window.location.hash !== `#offer-${order.id}`) {
+      return;
+    }
+    cardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }, [order.id, showOwnerActions]);
+
   async function fillWithUsdt() {
     if (!user) {
       setAuthIntent({
@@ -154,6 +163,7 @@ export default function MoMoListingCard({
         transaction_key: lastKey,
         transaction_number: String(last.transactionNumber),
         reservation_id: String(last.reservationId ?? ''),
+        tx_hash: tx.hash,
       });
 
       clearAuthIntent();
@@ -199,8 +209,10 @@ export default function MoMoListingCard({
   return (
     <article
       ref={cardRef}
-      className={`flex h-full flex-col overflow-hidden rounded-2xl border bg-white shadow-soft ${
-        awaitingContinue
+      id={showOwnerActions ? undefined : `offer-${order.id}`}
+      className={`flex h-full scroll-mt-28 flex-col overflow-hidden rounded-2xl border bg-white shadow-soft ${
+        awaitingContinue ||
+        (!showOwnerActions && window.location.hash === `#offer-${order.id}`)
           ? 'border-emerald ring-2 ring-emerald/30'
           : 'border-[var(--line)]'
       }`}
@@ -280,8 +292,9 @@ export default function MoMoListingCard({
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--line)] px-5 py-4">
-        <span className="text-sm font-medium text-ink-muted">
+        <span className="flex flex-wrap items-center gap-3 text-sm font-medium text-ink-muted">
           Sell MoMo · {currency}
+          <ExplorerTxLink hash={order.chain_tx_hash} />
         </span>
         <div className="flex flex-wrap items-center gap-2">
           {order.status !== 'open' && (

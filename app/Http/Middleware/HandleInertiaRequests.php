@@ -2,9 +2,12 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\AgentApiKey;
 use App\Models\Country;
 use App\Models\PaymentMethod;
 use App\Models\Token;
+use App\Models\UserLlmCredential;
+use App\Services\Llm\LlmProviders;
 use App\Services\Rates\MarketRateBoard;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
@@ -71,6 +74,53 @@ class HandleInertiaRequests extends Middleware
                 ->get(['id', 'method', 'method_slug', 'country_id', 'pawapay_provider']),
             // Latest USDT reference prices. Forms suggest from valid composites only.
             'reference_quotes' => fn () => app(MarketRateBoard::class)->quotes(),
+            'agent_access' => function () use ($request) {
+                $user = $request->user();
+                if (! $user || ! $request->routeIs('profile.show')) {
+                    return null;
+                }
+
+                return [
+                    'keys' => AgentApiKey::query()
+                        ->where('user_id', $user->id)
+                        ->whereNull('revoked_at')
+                        ->orderByDesc('id')
+                        ->get(['id', 'name', 'token_prefix', 'allowlist', 'created_at', 'last_used_at'])
+                        ->map(fn (AgentApiKey $key) => [
+                            'id' => $key->id,
+                            'name' => $key->name,
+                            'prefix' => $key->token_prefix,
+                            'allowlist' => $key->allowlist ?? [],
+                            'created_at' => $key->created_at?->toIso8601String(),
+                            'last_used_at' => $key->last_used_at?->toIso8601String(),
+                        ])
+                        ->all(),
+                    'issued' => $request->session()->pull('agent_api_key_issued'),
+                ];
+            },
+            'assistant' => fn () => [
+                'enabled' => $request->user()
+                    ? UserLlmCredential::query()->where('user_id', $request->user()->id)->exists()
+                    : false,
+            ],
+            'llm_access' => function () use ($request) {
+                $user = $request->user();
+                if (! $user || ! $request->routeIs('profile.show')) {
+                    return null;
+                }
+
+                $credential = UserLlmCredential::query()->where('user_id', $user->id)->first();
+
+                return [
+                    'providers' => LlmProviders::catalog(),
+                    'credential' => $credential ? [
+                        'provider' => $credential->provider,
+                        'model' => $credential->model,
+                        'base_url' => $credential->base_url,
+                        'key_last4' => $credential->key_last4,
+                    ] : null,
+                ];
+            },
         ];
     }
 }

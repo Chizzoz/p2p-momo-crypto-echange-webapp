@@ -26,6 +26,7 @@ class ListingCatalog
                 'transactions.recipient',
                 'transactions.reserved_buyer',
                 'transactions.reservation_id',
+                'transactions.chain_tx_hash',
                 'transactions.created_at',
                 'transactions.updated_at',
                 'users.name',

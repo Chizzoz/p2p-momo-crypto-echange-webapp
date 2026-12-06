@@ -193,6 +193,12 @@ export default function MarketingLayout({ title, children }: Props) {
                     <DropdownLink href={route('dashboard')}>
                       Dashboard
                     </DropdownLink>
+                    <DropdownLink href={route('assistant.show')}>
+                      Assistant
+                    </DropdownLink>
+                    <DropdownLink href={route('agent.proposals.index')}>
+                      <span className="pl-3">Proposals</span>
+                    </DropdownLink>
                     <DropdownLink href={route('profile.show')}>
                       Profile
                     </DropdownLink>
@@ -265,6 +271,16 @@ export default function MarketingLayout({ title, children }: Props) {
                   <>
                     <Link href={route('dashboard')} onClick={() => setMobileOpen(false)}>
                       Dashboard
+                    </Link>
+                    <Link href={route('assistant.show')} onClick={() => setMobileOpen(false)}>
+                      Assistant
+                    </Link>
+                    <Link
+                      href={route('agent.proposals.index')}
+                      className="pl-4"
+                      onClick={() => setMobileOpen(false)}
+                    >
+                      Proposals
                     </Link>
                     <Link href={route('profile.show')} onClick={() => setMobileOpen(false)}>
                       Profile

@@ -3,6 +3,8 @@ import DeleteUserForm from '@/Pages/Profile/Partials/DeleteUserForm';
 import LogoutOtherBrowserSessions from '@/Pages/Profile/Partials/LogoutOtherBrowserSessionsForm';
 import TwoFactorAuthenticationForm from '@/Pages/Profile/Partials/TwoFactorAuthenticationForm';
 import UpdatePasswordForm from '@/Pages/Profile/Partials/UpdatePasswordForm';
+import AgentAccessForm from '@/Pages/Profile/Partials/AgentAccessForm';
+import LlmAccessForm from '@/Pages/Profile/Partials/LlmAccessForm';
 import UpdateProfileInformationForm from '@/Pages/Profile/Partials/UpdateProfileInformationForm';
 import useTypedPage from '@/Hooks/useTypedPage';
 import SectionBorder from '@/Components/SectionBorder';
@@ -48,6 +50,22 @@ export default function Show({
                         <SectionBorder />
                       </div>
                     ) : null}
+
+                    <div className="mt-10 sm:mt-0">
+                      <AgentAccessForm
+                        keys={page.props.agent_access?.keys || []}
+                        issued={page.props.agent_access?.issued || null}
+                      />
+                      <SectionBorder />
+                    </div>
+
+                    <div className="mt-10 sm:mt-0">
+                      <LlmAccessForm
+                        providers={page.props.llm_access?.providers || []}
+                        credential={page.props.llm_access?.credential || null}
+                      />
+                      <SectionBorder />
+                    </div>
 
                     {page.props.jetstream.canManageTwoFactorAuthentication ? (
                       <div className="mt-10 sm:mt-0">

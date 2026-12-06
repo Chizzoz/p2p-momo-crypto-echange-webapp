@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Agent;
 
 use App\Http\Controllers\Controller;
+use App\Models\AgentApiKey;
 use App\Models\AgentProposal;
 use App\Models\MomoTransfer;
 use App\Models\Transaction;
@@ -18,7 +19,10 @@ class AgentProposalController extends Controller
 
     public function store(Request $request): JsonResponse
     {
-        $data = $request->validate([
+        // Validate required fields, then keep the full proposal body.
+        // Laravel's validate() return value drops keys that are not listed,
+        // which stripped approvable, offer_id, buyer_address, and quote.expires_at.
+        $request->validate([
             'proposal' => ['required', 'array'],
             'proposal.id' => ['required', 'uuid'],
             'proposal.kind' => ['required', 'in:pay_with_usdt,buy_usdt'],
@@ -36,9 +40,23 @@ class AgentProposalController extends Controller
             'proposal.quote.rate' => ['required', 'string'],
             'proposal.quote.as_of' => ['required', 'string'],
             'proposal.quote.sources' => ['present', 'array'],
+            'proposal.approvable' => ['required', 'boolean'],
+            'proposal.offer_id' => ['nullable'],
+            'proposal.buyer_address' => ['nullable', 'string'],
+            'proposal.quote.expires_at' => ['required', 'string'],
         ]);
 
-        $stored = $this->proposals->store($data['proposal']);
+        $proposal = $request->input('proposal');
+        if (! is_array($proposal)) {
+            return response()->json(['message' => 'Invalid proposal.'], 422);
+        }
+
+        $caller = $request->attributes->get('agent_api_key');
+        if ($caller instanceof AgentApiKey && ($proposal['agent_key_id'] ?? '') !== $caller->publicId()) {
+            return response()->json(['message' => 'This key can only store its own proposals.'], 403);
+        }
+
+        $stored = $this->proposals->store($proposal);
 
         return response()->json([
             'proposal' => $this->proposals->present($stored['proposal']),
@@ -46,10 +64,15 @@ class AgentProposalController extends Controller
         ], $stored['replay'] ? 200 : 201);
     }
 
-    public function show(string $proposal): JsonResponse
+    public function show(Request $request, string $proposal): JsonResponse
     {
         $row = AgentProposal::query()->find($proposal);
         if (! $row) {
+            return response()->json(['message' => 'Proposal not found.'], 404);
+        }
+
+        $caller = $request->attributes->get('agent_api_key');
+        if ($caller instanceof AgentApiKey && $row->agent_key_id !== $caller->publicId()) {
             return response()->json(['message' => 'Proposal not found.'], 404);
         }
 

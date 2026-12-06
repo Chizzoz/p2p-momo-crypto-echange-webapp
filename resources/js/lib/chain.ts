@@ -33,3 +33,14 @@ export const chainConfig = {
 export function isConfiguredChain(chainId: number): boolean {
   return chainId === chainConfig.chainId;
 }
+
+export function explorerTxUrl(hash?: string | null): string | null {
+  if (!hash || !/^0x[0-9a-fA-F]{64}$/.test(hash)) {
+    return null;
+  }
+  const base = (chainConfig.blockExplorerUrls[0] || 'https://sepolia.etherscan.io').replace(
+    /\/$/,
+    '',
+  );
+  return `${base}/tx/${hash}`;
+}

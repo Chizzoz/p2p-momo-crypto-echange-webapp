@@ -56,6 +56,7 @@ class PayRedeemController extends Controller
             'phone' => ['required', 'string'],
             'provider' => ['nullable', 'string'],
             'payment_method_id' => ['required', 'integer', 'exists:payment_methods,id'],
+            'tx_hash' => ['nullable', 'string', 'regex:/^0x[0-9a-fA-F]{64}$/'],
         ]);
 
         $user = $request->user();
@@ -89,6 +90,7 @@ class PayRedeemController extends Controller
                 $currency,
                 // Max 2dp from the form; provider-aware rounding still applied for PawaPay.
                 number_format((float) $data['fiat_amount'], 2, '.', ''),
+                $data['tx_hash'] ?? null,
             );
         } catch (\Throwable $e) {
             return response()->json([

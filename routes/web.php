@@ -1,6 +1,9 @@
 <?php
 
 use App\Http\Controllers\AgentProposalReviewController;
+use App\Http\Controllers\AssistantController;
+use App\Http\Controllers\UserAgentKeyController;
+use App\Http\Controllers\UserLlmCredentialController;
 use App\Http\Controllers\BuyOrderController;
 use App\Http\Controllers\MarketplaceController;
 use App\Http\Controllers\PawaPayWebhookController;
@@ -71,6 +74,19 @@ Route::post('/webhooks/pawapay/deposits', [PawaPayWebhookController::class, 'dep
     ->name('webhooks.pawapay.deposits');
 Route::post('/webhooks/pawapay/payouts', [PawaPayWebhookController::class, 'payouts'])
     ->name('webhooks.pawapay.payouts');
+
+Route::middleware([
+    'auth:sanctum',
+    config('jetstream.auth_session'),
+])->group(function () {
+    Route::post('/user/agent-keys', [UserAgentKeyController::class, 'store'])->name('user.agent-keys.store');
+    Route::delete('/user/agent-keys/{agentApiKey}', [UserAgentKeyController::class, 'destroy'])->name('user.agent-keys.destroy');
+    Route::put('/user/llm-credential', [UserLlmCredentialController::class, 'store'])->name('user.llm-credential.store');
+    Route::delete('/user/llm-credential', [UserLlmCredentialController::class, 'destroy'])->name('user.llm-credential.destroy');
+    Route::get('/assistant', [AssistantController::class, 'show'])->name('assistant.show');
+    Route::post('/assistant/messages', [AssistantController::class, 'store'])->name('assistant.messages.store');
+    Route::delete('/assistant/messages', [AssistantController::class, 'destroy'])->name('assistant.messages.destroy');
+});
 
 Route::middleware([
     'auth:sanctum',

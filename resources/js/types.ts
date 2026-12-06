@@ -76,6 +76,38 @@ export type InertiaSharedProps<T = {}> = T & {
     fetched_at: string | null;
     rates: Record<string, { rate: string; is_valid: boolean }>;
   };
+  assistant?: {
+    enabled: boolean;
+  };
+  llm_access?: {
+    providers: Array<{
+      id: string;
+      label: string;
+      models: Array<{ id: string; label: string }>;
+      needs_base_url: boolean;
+    }>;
+    credential: {
+      provider: string;
+      model: string;
+      base_url: string | null;
+      key_last4: string;
+    } | null;
+  } | null;
+  agent_access?: {
+    keys: Array<{
+      id: number;
+      name: string;
+      prefix: string;
+      allowlist: string[];
+      created_at: string | null;
+      last_used_at: string | null;
+    }>;
+    issued: {
+      name: string;
+      token: string;
+      mcp_json: string;
+    } | null;
+  } | null;
   errorBags: any;
   errors: any;
 };
