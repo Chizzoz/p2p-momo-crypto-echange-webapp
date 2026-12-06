@@ -78,6 +78,8 @@ export type InertiaSharedProps<T = {}> = T & {
   };
   assistant?: {
     enabled: boolean;
+    provider_label?: string;
+    model?: string;
   };
   llm_access?: {
     providers: Array<{

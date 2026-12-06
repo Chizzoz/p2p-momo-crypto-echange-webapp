@@ -84,6 +84,7 @@ Route::middleware([
     Route::put('/user/llm-credential', [UserLlmCredentialController::class, 'store'])->name('user.llm-credential.store');
     Route::delete('/user/llm-credential', [UserLlmCredentialController::class, 'destroy'])->name('user.llm-credential.destroy');
     Route::get('/assistant', [AssistantController::class, 'show'])->name('assistant.show');
+    Route::get('/assistant/messages', [AssistantController::class, 'thread'])->name('assistant.messages.index');
     Route::post('/assistant/messages', [AssistantController::class, 'store'])->name('assistant.messages.store');
     Route::delete('/assistant/messages', [AssistantController::class, 'destroy'])->name('assistant.messages.destroy');
 });

@@ -1,6 +1,6 @@
 import { router, useForm } from '@inertiajs/react';
 import React, { useEffect, useState } from 'react';
-import ReactMarkdown from 'react-markdown';
+import AssistantReply from '@/Components/AssistantReply';
 import useRoute from '@/Hooks/useRoute';
 import AppLayout from '@/Layouts/AppLayout';
 import Checkbox from '@/Components/Checkbox';
@@ -82,20 +82,7 @@ export default function Show({ enabled, provider_label, model, key_last4, messag
                   }
                 >
                   {message.role === 'assistant' ? (
-                    <ReactMarkdown
-                      components={{
-                        a: ({ href, children }) =>
-                          href && /^https?:\/\//i.test(href) ? (
-                            <a href={href} target="_blank" rel="noreferrer">
-                              {children}
-                            </a>
-                          ) : (
-                            <span>{children}</span>
-                          ),
-                      }}
-                    >
-                      {message.body}
-                    </ReactMarkdown>
+                    <AssistantReply body={message.body} />
                   ) : (
                     message.body
                   )}
