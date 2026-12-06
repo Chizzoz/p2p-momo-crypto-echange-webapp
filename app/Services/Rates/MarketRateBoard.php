@@ -35,6 +35,45 @@ final class MarketRateBoard
     }
 
     /**
+     * Latest USDT composite per fiat code, for listing and pay forms.
+     *
+     * @return array{fetched_at: string|null, rates: array<string, array{rate: string, is_valid: bool}>}
+     */
+    public function quotes(): array
+    {
+        $board = $this->load(false);
+
+        return [
+            'fetched_at' => $board['fetched_at'],
+            'rates' => self::quoteMap($board['pairs']),
+        ];
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $pairs
+     * @return array<string, array{rate: string, is_valid: bool}>
+     */
+    public static function quoteMap(array $pairs): array
+    {
+        $rates = [];
+        foreach ($pairs as $pair) {
+            if (strtoupper((string) ($pair['base'] ?? '')) !== 'USDT') {
+                continue;
+            }
+            $quote = strtoupper((string) ($pair['quote'] ?? ''));
+            if ($quote === '') {
+                continue;
+            }
+            $rates[$quote] = [
+                'rate' => (string) $pair['rate'],
+                'is_valid' => (bool) $pair['is_valid'],
+            ];
+        }
+
+        return $rates;
+    }
+
+    /**
      * @param  list<array<string, mixed>>  $pairs
      * @return list<array{pair: string, quote: string, quote_name: string, rate: string, is_valid: bool}>
      */

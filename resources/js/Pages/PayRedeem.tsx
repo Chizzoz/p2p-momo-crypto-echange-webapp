@@ -10,7 +10,12 @@ import TextInput from '@/Components/TextInput';
 import WaitingIndicator from '@/Components/WaitingIndicator';
 import MarketingLayout from '@/Layouts/MarketingLayout';
 import useRoute from '@/Hooks/useRoute';
+import { useSuggestedValue } from '@/Hooks/useSuggestedValue';
 import useTypedPage from '@/Hooks/useTypedPage';
+import {
+  referenceUnitPrice,
+  suggestUsdt,
+} from '@/lib/suggestRate';
 import { chainConfig } from '@/lib/chain';
 import {
   ensureSepoliaChain,
@@ -52,7 +57,6 @@ export default function PayRedeem() {
   const repeatPayment =
     ((page.props as any).repeat_payment as PayRedeemRow | null) || null;
 
-  const [amount, setAmount] = useState('');
   const [fiatAmount, setFiatAmount] = useState('');
   const [mobile, setMobile] = useState('');
   const [countryIso3, setCountryIso3] = useState(
@@ -82,6 +86,14 @@ export default function PayRedeem() {
     selectedCountry?.currency_code ||
     ''
   ).toUpperCase();
+  const referencePrice = referenceUnitPrice(
+    page.props.reference_quotes,
+    currency,
+  );
+  const suggestedUsdt = useSuggestedValue(
+    suggestUsdt(fiatAmount, referencePrice),
+  );
+  const amount = suggestedUsdt.value;
 
   const networks = useMemo(() => {
     if (!selectedCountry) {
@@ -146,8 +158,8 @@ export default function PayRedeem() {
 
     setCountryIso3(country?.iso3 || 'ZMB');
     setMethodSlug(method?.method_slug || '');
-    setAmount(source.usdt_amount ? String(source.usdt_amount) : '');
     setFiatAmount(formatPayRedeemFiatInput(source.amount));
+    suggestedUsdt.setManual(source.usdt_amount ? String(source.usdt_amount) : '');
     setMobile(source.phone || '');
     setRepeatingId(source.id);
     setActiveTransferId(null);
@@ -193,8 +205,8 @@ export default function PayRedeem() {
   }
 
   function resetFormFields() {
-    setAmount('');
     setFiatAmount('');
+    suggestedUsdt.reset();
     setMobile('');
     setMethodSlug('');
     setRepeatingId(null);
@@ -414,6 +426,7 @@ export default function PayRedeem() {
               className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-emerald focus:ring-emerald"
               value={countryIso3}
               onChange={e => {
+                suggestedUsdt.resume();
                 setCountryIso3(e.currentTarget.value);
                 setMethodSlug('');
               }}
@@ -491,20 +504,6 @@ export default function PayRedeem() {
           </div>
 
           <div>
-            <InputLabel htmlFor="amount" value="USDT amount" />
-            <TextInput
-              id="amount"
-              type="number"
-              min="0"
-              step="0.01"
-              className="mt-1 block w-full"
-              value={amount}
-              onChange={e => setAmount(e.currentTarget.value)}
-              required
-            />
-          </div>
-
-          <div>
             <InputLabel
               htmlFor="fiat_amount"
               value={
@@ -520,7 +519,10 @@ export default function PayRedeem() {
               step="0.01"
               className="mt-1 block w-full"
               value={fiatAmount}
-              onChange={e => setFiatAmount(e.currentTarget.value)}
+              onChange={e => {
+                suggestedUsdt.resume();
+                setFiatAmount(e.currentTarget.value);
+              }}
               required
               disabled={!currency}
             />
@@ -528,6 +530,30 @@ export default function PayRedeem() {
               Up to {FIAT_MAX_DECIMALS} decimal places. Currency follows the
               recipient country.
             </p>
+          </div>
+
+          <div>
+            <InputLabel htmlFor="amount" value="USDT amount" />
+            <TextInput
+              id="amount"
+              type="number"
+              min="0"
+              step="any"
+              className="mt-1 block w-full"
+              value={amount}
+              onChange={e => suggestedUsdt.onChange(e.currentTarget.value)}
+              required
+            />
+            {referencePrice ? (
+              <p className="mt-1 text-xs text-ink-muted">
+                Reference price {referencePrice} {currency} per USDT. You can
+                change the USDT amount to ask a premium or a better rate.
+              </p>
+            ) : fiatAmount ? (
+              <p className="mt-1 text-xs text-ink-muted">
+                No reference price for {currency} yet. Enter the USDT amount.
+              </p>
+            ) : null}
           </div>
 
           {formState !== 'reviewing' &&
@@ -550,18 +576,18 @@ export default function PayRedeem() {
               </p>
               {(amount || fiatAmount) && (
                 <dl className="mt-3 space-y-2">
-                  {amount ? (
-                    <div className="flex justify-between gap-3">
-                      <dt className="text-ink-muted">You pay</dt>
-                      <dd className="font-semibold text-ink">{amount} USDT</dd>
-                    </div>
-                  ) : null}
                   {fiatAmount ? (
                     <div className="flex justify-between gap-3">
                       <dt className="text-ink-muted">Recipient gets</dt>
                       <dd className="font-semibold text-ink">
                         {fiatAmount} {currency}
                       </dd>
+                    </div>
+                  ) : null}
+                  {amount ? (
+                    <div className="flex justify-between gap-3">
+                      <dt className="text-ink-muted">You pay</dt>
+                      <dd className="font-semibold text-ink">{amount} USDT</dd>
                     </div>
                   ) : null}
                   {mobile ? (

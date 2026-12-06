@@ -72,6 +72,10 @@ export type InertiaSharedProps<T = {}> = T & {
   }>;
   countries?: CountryOption[];
   payment_methods?: PaymentMethodOption[];
+  reference_quotes?: {
+    fetched_at: string | null;
+    rates: Record<string, { rate: string; is_valid: boolean }>;
+  };
   errorBags: any;
   errors: any;
 };
