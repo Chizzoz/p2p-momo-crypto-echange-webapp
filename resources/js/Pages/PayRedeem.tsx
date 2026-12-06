@@ -10,12 +10,8 @@ import TextInput from '@/Components/TextInput';
 import WaitingIndicator from '@/Components/WaitingIndicator';
 import MarketingLayout from '@/Layouts/MarketingLayout';
 import useRoute from '@/Hooks/useRoute';
-import { useSuggestedValue } from '@/Hooks/useSuggestedValue';
 import useTypedPage from '@/Hooks/useTypedPage';
-import {
-  referenceUnitPrice,
-  suggestUsdt,
-} from '@/lib/suggestRate';
+import { referenceUnitPrice, suggestUsdt } from '@/lib/suggestRate';
 import { chainConfig } from '@/lib/chain';
 import {
   ensureSepoliaChain,
@@ -90,10 +86,7 @@ export default function PayRedeem() {
     page.props.reference_quotes,
     currency,
   );
-  const suggestedUsdt = useSuggestedValue(
-    suggestUsdt(fiatAmount, referencePrice),
-  );
-  const amount = suggestedUsdt.value;
+  const amount = suggestUsdt(fiatAmount, referencePrice) ?? '';
 
   const networks = useMemo(() => {
     if (!selectedCountry) {
@@ -159,7 +152,6 @@ export default function PayRedeem() {
     setCountryIso3(country?.iso3 || 'ZMB');
     setMethodSlug(method?.method_slug || '');
     setFiatAmount(formatPayRedeemFiatInput(source.amount));
-    suggestedUsdt.setManual(source.usdt_amount ? String(source.usdt_amount) : '');
     setMobile(source.phone || '');
     setRepeatingId(source.id);
     setActiveTransferId(null);
@@ -206,7 +198,6 @@ export default function PayRedeem() {
 
   function resetFormFields() {
     setFiatAmount('');
-    suggestedUsdt.reset();
     setMobile('');
     setMethodSlug('');
     setRepeatingId(null);
@@ -224,14 +215,16 @@ export default function PayRedeem() {
       setStatusMessage('Choose a recipient country with a supported currency.');
       return;
     }
-    if (!amount || Number(amount) <= 0) {
-      setFormState('error');
-      setStatusMessage('Enter a USDT amount greater than zero.');
-      return;
-    }
     if (!fiatAmount || Number(fiatAmount) <= 0) {
       setFormState('error');
       setStatusMessage(`Enter the MoMo fiat amount in ${currency}.`);
+      return;
+    }
+    if (!amount || Number(amount) <= 0) {
+      setFormState('error');
+      setStatusMessage(
+        `No reference price for ${currency} yet, so the USDT amount cannot be calculated.`,
+      );
       return;
     }
     if (fractionalDigitCount(fiatAmount) > FIAT_MAX_DECIMALS) {
@@ -426,7 +419,6 @@ export default function PayRedeem() {
               className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-emerald focus:ring-emerald"
               value={countryIso3}
               onChange={e => {
-                suggestedUsdt.resume();
                 setCountryIso3(e.currentTarget.value);
                 setMethodSlug('');
               }}
@@ -519,10 +511,7 @@ export default function PayRedeem() {
               step="0.01"
               className="mt-1 block w-full"
               value={fiatAmount}
-              onChange={e => {
-                suggestedUsdt.resume();
-                setFiatAmount(e.currentTarget.value);
-              }}
+              onChange={e => setFiatAmount(e.currentTarget.value)}
               required
               disabled={!currency}
             />
@@ -536,24 +525,28 @@ export default function PayRedeem() {
             <InputLabel htmlFor="amount" value="USDT amount" />
             <TextInput
               id="amount"
-              type="number"
-              min="0"
-              step="any"
-              className="mt-1 block w-full"
+              type="text"
+              inputMode="decimal"
+              readOnly
+              aria-readonly="true"
+              className="mt-1 block w-full bg-gray-50 text-ink"
               value={amount}
-              onChange={e => suggestedUsdt.onChange(e.currentTarget.value)}
-              required
             />
             {referencePrice ? (
               <p className="mt-1 text-xs text-ink-muted">
-                Reference price {referencePrice} {currency} per USDT. You can
-                change the USDT amount to ask a premium or a better rate.
+                Calculated at {referencePrice} {currency} per USDT. This is the
+                USDT the platform receives.
               </p>
             ) : fiatAmount ? (
               <p className="mt-1 text-xs text-ink-muted">
-                No reference price for {currency} yet. Enter the USDT amount.
+                No reference price for {currency} yet, so the USDT amount
+                cannot be calculated.
               </p>
-            ) : null}
+            ) : (
+              <p className="mt-1 text-xs text-ink-muted">
+                Filled from the reference price when you enter the MoMo amount.
+              </p>
+            )}
           </div>
 
           {formState !== 'reviewing' &&
