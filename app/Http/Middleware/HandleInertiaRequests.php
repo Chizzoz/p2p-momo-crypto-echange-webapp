@@ -5,6 +5,7 @@ namespace App\Http\Middleware;
 use App\Models\Country;
 use App\Models\PaymentMethod;
 use App\Models\Token;
+use App\Services\Rates\MarketRateBoard;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -68,6 +69,8 @@ class HandleInertiaRequests extends Middleware
                 ->whereNotNull('country_id')
                 ->orderBy('method')
                 ->get(['id', 'method', 'method_slug', 'country_id', 'pawapay_provider']),
+            // Latest USDT reference prices. Forms suggest from valid composites only.
+            'reference_quotes' => fn () => app(MarketRateBoard::class)->quotes(),
         ];
     }
 }

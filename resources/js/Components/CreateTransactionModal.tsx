@@ -23,6 +23,11 @@ import {
   UserFacingTxError,
 } from '@/lib/contracts';
 import { detectMsisdn, formatMsisdnDisplay } from '@/lib/msisdn';
+import {
+  fiatTotal,
+  isPositiveDecimal,
+  referenceUnitPrice,
+} from '@/lib/suggestRate';
 import { formatUsdt, formatUsdtAmount, parseUsdt } from '@/lib/units';
 import { CountryOption, PaymentMethodOption } from '@/types';
 
@@ -73,8 +78,9 @@ export default function CreateTransactionModal({
     momo_payment: profileNetwork?.method_slug || '',
     recipient_mobile: '',
     recipient_country_iso3: profileCountry?.iso3 || 'ZMB',
-    price: 0 as number | string,
+    price: '' as number | string,
   });
+  const priceFollowsReference = useRef(true);
 
   const cancelButtonRef = useRef(null);
   const [statusMessage, setStatusMessage] = useState<string>('');
@@ -121,6 +127,47 @@ export default function CreateTransactionModal({
     ).toUpperCase();
     return code.length === 3 ? code : 'ZMW';
   }, [selectedCountry?.currency_code, profileCountry?.currency_code]);
+
+  const referencePrice = referenceUnitPrice(
+    page.props.reference_quotes,
+    fiatCurrency,
+  );
+  const buyerTotal = fiatTotal(
+    String(form.data.amount),
+    String(form.data.price),
+  );
+  const pricedCurrency = useRef(fiatCurrency);
+
+  useEffect(() => {
+    if (pricedCurrency.current === fiatCurrency) {
+      return;
+    }
+    pricedCurrency.current = fiatCurrency;
+    priceFollowsReference.current = true;
+  }, [fiatCurrency]);
+
+  useEffect(() => {
+    if (!priceFollowsReference.current) {
+      return;
+    }
+    const amount = String(form.data.amount).trim().replace(/\.$/, '');
+    if (!isPositiveDecimal(amount)) {
+      return;
+    }
+    const next = referencePrice ?? '';
+    if (String(form.data.price) !== next) {
+      form.setData('price', next);
+    }
+    // form.setData is stable enough for this suggestion; listing it retriggers the fill.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [form.data.amount, referencePrice]);
+
+  function onUnitPriceChange(value: string) {
+    const amount = String(form.data.amount).trim().replace(/\.$/, '');
+    const suggested = isPositiveDecimal(amount) ? (referencePrice ?? '') : '';
+    priceFollowsReference.current = value === '' || value === suggested;
+    form.setData('price', value);
+  }
 
   const networksForCountry = useMemo(() => {
     if (!selectedCountry) {
@@ -644,10 +691,11 @@ export default function CreateTransactionModal({
                               <TextInput
                                 id="price"
                                 type="number"
+                                step="any"
                                 className="mt-1 block w-full"
                                 value={form.data.price}
                                 onChange={e =>
-                                  form.setData('price', e.currentTarget.value)
+                                  onUnitPriceChange(e.currentTarget.value)
                                 }
                                 autoComplete="price"
                                 disabled={isSubmitting}
@@ -660,6 +708,24 @@ export default function CreateTransactionModal({
                                   ? ` (${selectedCountry.currency_name})`
                                   : ''}
                               </p>
+                              {referencePrice ? (
+                                <p className="mt-1 text-xs text-gray-500">
+                                  Reference price {referencePrice} {fiatCurrency}{' '}
+                                  per USDT. You can change the unit price.
+                                </p>
+                              ) : isPositiveDecimal(
+                                  String(form.data.amount).trim(),
+                                ) ? (
+                                <p className="mt-1 text-xs text-gray-500">
+                                  No reference price for {fiatCurrency} yet.
+                                  Enter a unit price.
+                                </p>
+                              ) : null}
+                              {buyerTotal ? (
+                                <p className="mt-1 text-xs text-gray-500">
+                                  Buyers pay about {buyerTotal} {fiatCurrency}.
+                                </p>
+                              ) : null}
                               <InputError
                                 message={form.errors.price}
                                 className="mt-2"

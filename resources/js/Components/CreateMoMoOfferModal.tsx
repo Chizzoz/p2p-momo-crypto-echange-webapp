@@ -9,7 +9,9 @@ import SecondaryButton from '@/Components/SecondaryButton';
 import TextInput from '@/Components/TextInput';
 import WaitingIndicator from '@/Components/WaitingIndicator';
 import useRoute from '@/Hooks/useRoute';
+import { useSuggestedValue } from '@/Hooks/useSuggestedValue';
 import useTypedPage from '@/Hooks/useTypedPage';
+import { referenceUnitPrice, suggestUsdt } from '@/lib/suggestRate';
 import {
   ensureSepoliaChain,
   formatTxError,
@@ -39,7 +41,14 @@ export default function CreateMoMoOfferModal({
   }, [countries, user?.country_id]);
 
   const [fiatAmount, setFiatAmount] = useState('');
-  const [usdtAmount, setUsdtAmount] = useState('');
+  const referencePrice = referenceUnitPrice(
+    page.props.reference_quotes,
+    currency,
+  );
+  const suggestedUsdt = useSuggestedValue(
+    suggestUsdt(fiatAmount, referencePrice),
+  );
+  const usdtAmount = suggestedUsdt.value;
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [statusMessage, setStatusMessage] = useState('');
   const [statusTone, setStatusTone] = useState<'info' | 'success' | 'error'>(
@@ -58,7 +67,7 @@ export default function CreateMoMoOfferModal({
 
   function resetForm() {
     setFiatAmount('');
-    setUsdtAmount('');
+    suggestedUsdt.reset();
     setStatusMessage('');
     setStatusTone('info');
   }
@@ -197,7 +206,10 @@ export default function CreateMoMoOfferModal({
                         required
                         className="mt-1 block w-full"
                         value={fiatAmount}
-                        onChange={e => setFiatAmount(e.currentTarget.value)}
+                        onChange={e => {
+                          suggestedUsdt.resume();
+                          setFiatAmount(e.currentTarget.value);
+                        }}
                         disabled={isSubmitting}
                       />
                     </div>
@@ -214,9 +226,22 @@ export default function CreateMoMoOfferModal({
                         required
                         className="mt-1 block w-full"
                         value={usdtAmount}
-                        onChange={e => setUsdtAmount(e.currentTarget.value)}
+                        onChange={e =>
+                          suggestedUsdt.onChange(e.currentTarget.value)
+                        }
                         disabled={isSubmitting}
                       />
+                      {referencePrice ? (
+                        <p className="mt-1 text-xs text-gray-500">
+                          Reference price {referencePrice} {currency} per USDT.
+                          You can change the USDT amount.
+                        </p>
+                      ) : fiatAmount ? (
+                        <p className="mt-1 text-xs text-gray-500">
+                          No reference price for {currency} yet. Enter the USDT
+                          you want.
+                        </p>
+                      ) : null}
                       {unitPrice ? (
                         <p className="mt-1 text-xs text-gray-500">
                           Implied rate: {unitPrice} {currency} / USDT

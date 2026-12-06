@@ -69,4 +69,18 @@ class MarketRateBoardTest extends TestCase
 
         $this->assertSame(['ZMW', 'KES', 'NGN', 'GHS'], array_column($highlights, 'quote'));
     }
+
+    public function test_quote_map_keeps_each_usdt_pair_and_skips_fiat_crosses(): void
+    {
+        $map = MarketRateBoard::quoteMap([
+            ['base' => 'USDT', 'quote' => 'ZMW', 'rate' => '21.15', 'is_valid' => true],
+            ['base' => 'USDT', 'quote' => 'UGX', 'rate' => '4200.00', 'is_valid' => false],
+            ['base' => 'USD', 'quote' => 'ZMW', 'rate' => '21.20', 'is_valid' => true],
+        ]);
+
+        $this->assertSame([
+            'ZMW' => ['rate' => '21.15', 'is_valid' => true],
+            'UGX' => ['rate' => '4200.00', 'is_valid' => false],
+        ], $map);
+    }
 }
