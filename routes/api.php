@@ -33,6 +33,7 @@ Route::prefix('agent/v1')->group(function () {
     Route::get('markets', [AgentReadController::class, 'markets'])->name('agent.markets');
     Route::get('contracts', [AgentReadController::class, 'contracts'])->name('agent.contracts');
     Route::get('interface', [AgentReadController::class, 'interface'])->name('agent.interface');
+    Route::get('ens', [AgentReadController::class, 'ens'])->name('agent.ens');
 
     Route::get('whoami', AgentWhoamiController::class)->name('agent.whoami');
 

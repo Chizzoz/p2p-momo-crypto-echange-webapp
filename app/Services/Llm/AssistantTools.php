@@ -5,6 +5,7 @@ namespace App\Services\Llm;
 use App\Models\User;
 use App\Services\Agent\AgentMarketReadService;
 use App\Services\Agent\ListingProposalService;
+use App\Services\Ens\MainnetEns;
 use App\Services\Rates\MarketRateBoard;
 use RuntimeException;
 
@@ -17,6 +18,7 @@ final class AssistantTools
         private MarketRateBoard $rates,
         private AgentMarketReadService $markets,
         private ListingProposalService $listings,
+        private MainnetEns $ens,
     ) {}
 
     /**
@@ -58,6 +60,14 @@ final class AssistantTools
                 [],
             ),
             self::functionTool(
+                'resolve_ens',
+                'Resolve a mainnet ENS name to its Ethereum address. Use this when the person types a name such as alice.eth. If it does not resolve, say so. Do not invent an address. A resolved address is not approval to move money.',
+                [
+                    'name' => ['type' => 'string', 'description' => 'ENS name, such as alice.eth'],
+                ],
+                ['name'],
+            ),
+            self::functionTool(
                 'prepare_listing',
                 'Prepare a Sell MoMo or Sell USDT listing for this person to approve. Uses their profile country, mobile number, and wallet. Omitting unit_price uses the valid reference rate. Does not collect mobile money or deposit USDT. Returns approval_url. Put that URL in the reply.',
                 [
@@ -85,9 +95,30 @@ final class AssistantTools
                 isset($arguments['kind']) ? (string) $arguments['kind'] : null,
             ),
             'list_markets' => $this->markets(),
+            'resolve_ens' => $this->resolveEns((string) ($arguments['name'] ?? '')),
             'prepare_listing' => $this->prepareListing($user, $arguments),
             default => ['ok' => false, 'error' => 'Unknown tool.'],
         };
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function resolveEns(string $name): array
+    {
+        $address = $this->ens->addressFor($name);
+        if ($address === null) {
+            return [
+                'ok' => false,
+                'error' => 'That name does not resolve on Ethereum mainnet.',
+            ];
+        }
+
+        return [
+            'ok' => true,
+            'name' => MainnetEns::normalize($name),
+            'address' => $address,
+        ];
     }
 
     /**

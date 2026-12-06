@@ -7,6 +7,7 @@ import DownloadMetamaskModal from '@/Components/DownloadMetamaskModal';
 import Dropdown from '@/Components/Dropdown';
 import DropdownLink from '@/Components/DropdownLink';
 import GenericModal from '@/Components/GenericModal';
+import { useEnsProfile } from '@/Components/EnsAddress';
 import MetamaskButton from '@/Components/MetamaskButton';
 import {
   MarketingActions,
@@ -31,6 +32,7 @@ export default function MarketingLayout({ title, children }: Props) {
   const page = useTypedPage();
   const route = useRoute();
   const user = page.props.user;
+  const accountEns = useEnsProfile(user?.eth_address);
   const [mobileOpen, setMobileOpen] = useState(false);
   const {
     metamaskModalOpen,
@@ -186,6 +188,11 @@ export default function MarketingLayout({ title, children }: Props) {
                       <p className="truncate text-sm font-semibold text-ink">
                         {user.name}
                       </p>
+                      {accountEns.name ? (
+                        <p className="truncate text-xs text-emerald-deep">
+                          {accountEns.name}
+                        </p>
+                      ) : null}
                       <p className="truncate text-xs text-ink-muted">
                         {user.email}
                       </p>

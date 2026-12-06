@@ -11,6 +11,7 @@ import DropdownLink from '@/Components/DropdownLink';
 import NavLink from '@/Components/NavLink';
 import ResponsiveNavLink from '@/Components/ResponsiveNavLink';
 import { Team } from '@/types';
+import { useEnsProfile } from '@/Components/EnsAddress';
 import MetamaskButton from '@/Components/MetamaskButton';
 import axios from 'axios';
 import GenericModal from '@/Components/GenericModal';
@@ -59,6 +60,7 @@ export default function AppLayout({
     const [createTransactionModalOpen, setCreateTransactionModalOpen] = useState<boolean>(false);
     const [createMoMoOfferModalOpen, setCreateMoMoOfferModalOpen] = useState<boolean>(false);
     const [user, setUser] = useState(page.props.user);
+    const accountEns = useEnsProfile(user?.eth_address);
     const [showingNavigationDropdown, setShowingNavigationDropdown] =
         useState(false);
 
@@ -403,6 +405,11 @@ export default function AppLayout({
                                                     <p className="truncate text-sm font-semibold text-gray-800">
                                                         {user.name}
                                                     </p>
+                                                    {accountEns.name ? (
+                                                        <p className="truncate text-xs text-emerald-deep">
+                                                            {accountEns.name}
+                                                        </p>
+                                                    ) : null}
                                                     <p className="truncate text-xs text-gray-400">
                                                         {user.email}
                                                     </p>
@@ -583,6 +590,11 @@ export default function AppLayout({
                                         <div className="font-medium text-base text-gray-800">
                                             {user.name}
                                         </div>
+                                        {accountEns.name ? (
+                                            <div className="text-sm text-emerald-deep">
+                                                {accountEns.name}
+                                            </div>
+                                        ) : null}
                                         <div className="font-medium text-sm text-gray-500">
                                             {user.email}
                                         </div>

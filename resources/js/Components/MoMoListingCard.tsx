@@ -5,6 +5,7 @@ import axios from 'axios';
 import useRoute from '@/Hooks/useRoute';
 import useTypedPage from '@/Hooks/useTypedPage';
 import ExplorerTxLink from '@/Components/ExplorerTxLink';
+import { useEnsProfile } from '@/Components/EnsAddress';
 import WaitingIndicator from '@/Components/WaitingIndicator';
 import { useOptionalMarketingActions } from '@/Contexts/MarketingActions';
 import { chainConfig } from '@/lib/chain';
@@ -23,6 +24,7 @@ import {
   getEmpiyaP2P,
   UserFacingTxError,
 } from '@/lib/contracts';
+import { shortenAddress } from '@/lib/ens';
 import { formatUsdtAmount, parseUsdt } from '@/lib/units';
 
 export type MoMoOrderRow = {
@@ -70,6 +72,8 @@ export default function MoMoListingCard({
   const user = page.props.user;
   const marketing = useOptionalMarketingActions();
   const svgString = toSvg(order.buyer_address || 'e-Mpiya MoMo', 56);
+  const ens = useEnsProfile(order.buyer_address);
+  const [avatarFailed, setAvatarFailed] = useState(false);
 
   const isLister = Boolean(user && user.id === order.user_id);
   const isOpen = order.status === 'open';
@@ -219,19 +223,24 @@ export default function MoMoListingCard({
     >
       <div className="flex items-center gap-3 border-b border-[var(--line)] px-5 py-4">
         <img
-          src={`data:image/svg+xml;utf8,${encodeURIComponent(svgString)}`}
+          src={
+            ens.avatar && !avatarFailed
+              ? ens.avatar
+              : `data:image/svg+xml;utf8,${encodeURIComponent(svgString)}`
+          }
           alt=""
-          className="h-12 w-12 shrink-0 rounded-xl bg-sand"
+          className="h-12 w-12 shrink-0 rounded-xl bg-sand object-cover"
+          onError={() => setAvatarFailed(true)}
         />
         <div className="min-w-0">
           <p className="truncate font-semibold text-ink">
             {order.lister_name || 'MoMo lister'}
           </p>
           <p
-            className="truncate font-mono text-xs text-ink-muted"
+            className={`truncate text-xs text-ink-muted ${ens.name ? '' : 'font-mono'}`}
             title={order.buyer_address}
           >
-            {shortenHex(order.buyer_address)}
+            {ens.name || shortenAddress(order.buyer_address)}
           </p>
         </div>
       </div>
